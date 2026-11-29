@@ -1,0 +1,7 @@
+Continue the job. Attached: the open job, @__SESSION__/todo.md the last checkpoint, @__SESSION__/dreams.md and the session's knowledge, @__SESSION__/knowledge.md
+
+1. If todo.md holds no open job, say so and stop.
+2. These files come first: where a summary above disagrees with them, they win. dreams.md may be older than todo.md (its date); where they disagree, todo.md wins, but keep dreams.md's reasons and dead ends.
+3. Reads count from here: this OpenCode session's reads of project files count against its read budget of __BUDGET__ tokens (AGENTS.md, "Reading within the budget"). Don't read inventory.md whole: todo.md's steps list their reads; look up any other entry with grep.
+4. Read the files of the step in progress again. Where they differ from todo.md, the files show what was done: correct todo.md first (ticks, Progress), in one write.
+5. Continue from the first step not done. Before each step, add its reads to this OpenCode session's total; when that would pass __BUDGET__ tokens, stop as AGENTS.md says ("Stop at the limit"). A decision in todo.md or knowledge.md stands unless you have new information.

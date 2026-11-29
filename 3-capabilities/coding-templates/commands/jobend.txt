@@ -1,0 +1,11 @@
+Close the job: the owner has tested and deployed its work. Attached: @__SESSION__/todo.md and @__SESSION__/knowledge.md
+
+1. If todo.md has steps not done, list them and ask before closing. Change nothing.
+2. Fold the job into knowledge.md, editing it in place:
+- Product: what the job added or changed, one line per feature or part, with its files;
+- Decisions: each decision from todo.md that will matter in later jobs, as "<decision>, because <reason> (<source>, <YYYY-MM-DD>)", the reason from todo.md or the owner; where neither gives one, "<decision>, no reason given (<source>, <YYYY-MM-DD>)", never a reason you made up;
+- Constraints: any new constraint the job found;
+- Goals: only if the owner changed them during the job.
+One fact per line, at most about 100 lines: merge or replace lines that no longer hold rather than adding, and leave out what mattered only inside this job.
+3. Reset todo.md to its empty state ("# Todo", then "No job open. /jobstart <goal> starts one.") and dreams.md to "# Dreams", then "No checkpoint yet in this job."
+4. Edit nothing in the project. Answer with knowledge.md's changes: each line added, changed (before and after) or removed.

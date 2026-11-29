@@ -1,0 +1,11 @@
+New job. The goal, in the owner's words:
+
+$ARGUMENTS
+
+Attached: the session's knowledge, @__SESSION__/knowledge.md and the current todo list, @__SESSION__/todo.md
+
+1. If the goal above is empty, or todo.md holds an open job, stop and ask (for an open job: close it first with /jobend, or drop it?). Change nothing.
+2. Take knowledge.md as given: its goals, constraints and decisions stand for this job.
+3. Read __SESSION__/inventory.md whole: the map of the session's scope, __SCOPE__. Then search the project for every place the goal involves, and read only what the plan needs. This OpenCode session's reads of project files, these included, count against its read budget of __BUDGET__ tokens (AGENTS.md, "Reading within the budget").
+4. Write todo.md for this job (AGENTS.md, "todo.md"): under Goal, today's date and the goal above word for word; then Design, Decisions, and Steps, each as "- [ ] <n>. <step>; reads: <path or range> (<tokens>), ...; done when: <check>" (every step open, each step's reads within the budget, its result on disk when it ends); then an empty Progress section. This is your first write, before any edit to the project.
+5. Then follow way-of-working.md: ask first where it says so; otherwise work through the steps. Before each step, add its reads to this OpenCode session's total; when that would pass __BUDGET__ tokens, stop as AGENTS.md says ("Stop at the limit").

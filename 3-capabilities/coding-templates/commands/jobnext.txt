@@ -1,0 +1,10 @@
+Next request in the open job, in the owner's words:
+
+$ARGUMENTS
+
+Attached: the open job, @__SESSION__/todo.md
+
+1. If the request above is empty, or todo.md holds no open job, stop and ask (no job open: start one with /jobstart?). Change nothing.
+2. Plan from __SESSION__/inventory.md: read it whole if this OpenCode session hasn't, otherwise look entries up with grep (AGENTS.md, "Reading within the budget"). Then search the project for every place the request involves. This OpenCode session's reads of project files count against its read budget of __BUDGET__ tokens.
+3. Add the request to todo.md: under Goal, the request above with today's date, the earlier entries left as they are; in Design and Decisions, what it changes; new steps after the last one, each as "- [ ] <n>. <step>; reads: <path or range> (<tokens>), ...; done when: <check>" (each step's reads within the budget, its result on disk when it ends). This comes before any edit to the project.
+4. Then follow way-of-working.md: ask first where it says so; otherwise work through the new steps. Before each step, add its reads to this OpenCode session's total; when that would pass __BUDGET__ tokens, stop as AGENTS.md says ("Stop at the limit").

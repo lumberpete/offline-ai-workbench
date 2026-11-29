@@ -1,0 +1,10 @@
+Checkpoint: the owner will compact this session, or continue in a new one, next. Write down what a summary would lose, so that you can continue from the session files alone.
+
+1. Bring __SESSION__/todo.md up to date: ticks, Progress, Decisions, Open questions.
+2. Overwrite __SESSION__/dreams.md in one write, at most about 40 lines:
+# Dreams: <today's date>, at step <n>
+## State: the step in progress, edits made but not yet read again, the next action.
+## Reasons: why the current approach; what the owner said that matters and isn't in todo.md.
+## Dead ends: what was tried and failed, and why, so it isn't tried again.
+## Open threads: questions, and things noticed to come back to.
+3. Edit nothing in the project. Answer in one line: the step and the next action.

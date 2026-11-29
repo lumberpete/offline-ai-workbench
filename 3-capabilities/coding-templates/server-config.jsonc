@@ -1,0 +1,143 @@
+// The coding agent's server configuration: the template the reference build's launcher fills in at each start of
+// the agent's server. Written for OpenCode 1.19.5 and checked against its source (config schema, agent defaults) and
+// with "opencode debug config" and "opencode debug agent <name>". Keys differ in newer versions; check yours the same
+// way. The server reads only the filled-in copy, in the agent's config folder.
+//
+// The launcher fills in per server run:
+//   provider.workbench.models.coder.limit   context = the active profile's coder context (192k on the GPU, 32k on
+//                                           the integrated GPU), output = a third of it
+//   provider.workbench.models[<optional>]   the same from each optional model's context in the profile; removed
+//                                           when the profile doesn't define it, so the integrated GPU offers coder alone
+//   instructions                            the session's character.md and way-of-working.md (copies in the agent's
+//                                           config folder), standing-instructions.md (deployed there as AGENTS.md),
+//                                           then the project's own root AGENTS.md if it has one
+//   agent.build.prompt                      prompts/build-agent.txt; replaces OpenCode's default prompt for the build agent
+//   agent.compaction.prompt                 prompts/compaction-agent.txt
+//   command.<name>.template                 commands/<name>.txt
+//   __SESSION__, __SCOPE__, __BUDGET__      in all of those: the session folder (inside the project), its scope
+//                                           (a folder of the project, or the whole project) and the read budget
+//                                           per conversation (a third of coder's context: 65,536 on the GPU, 10,922
+//                                           on the integrated GPU)
+// and the server's environment: the agent's key, the server's password, the offline switches
+// (../../2-architecture/offline-provisioning.md) and project config switched off. Without that switch, a config
+// file or config folder in the project (the agent can write both) would be read after this one and override it,
+// permissions included, and the folder's plugins would run code inside OpenCode.
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // --- Model: only the workbench's model router, with the agent's key, which no other service accepts ---
+  "enabled_providers": ["workbench"],
+  "disabled_providers": ["opencode"],        // the hosted provider would load free models without a key
+  "provider": {
+    "workbench": {
+      "npm": "@ai-sdk/openai-compatible",     // built into OpenCode; nothing is downloaded
+      "name": "Workbench (model router)",
+      "options": {
+        "baseURL": "http://127.0.0.1:<router port>/v1",
+        "apiKey": "{env:WORKBENCH_AGENT_KEY}" // from the server's environment, set by the launcher
+      },
+      "models": {
+        "coder": {
+          "name": "coder",
+          "limit": { "context": 196608, "output": 65536 } // set per server run from the profile
+        },
+        // Optional models, chosen per conversation in the client (/models) and asked for by their router IDs.
+        // The reference build offers two builds of a dense 27B this way
+        "<optional-model-id>": {
+          "name": "<optional-model-id>",
+          "limit": { "context": 49152, "output": 16384 } // set per server run from the profile, or removed
+        }
+      }
+    }
+  },
+  "model": "workbench/coder",
+  // No small_model: 1.19.5 then writes titles with the conversation's own model (none of this provider's models has
+  // a small-model family, and the hosted provider is disabled), so a conversation on an optional model causes no swap
+  // to coder. Compaction follows the conversation's model as well (its agent has no model of its own; so would
+  // subagents, which are denied below). Checked in its source (the small-model lookup, the title agent, the task tool)
+
+  // --- Compaction: manual only. With auto false, 1.19.5 never compacts by itself, and a request that overflows the
+  //     context ends with an error and leaves the conversation idle, with no recovery replay (session/overflow.ts,
+  //     session/processor.ts). The owner watches the context and sends /jobsleep, /compact and /jobresume while there
+  //     is still room for the checkpoint. The models' limits (no limit.input) then only cap an answer (OpenCode caps
+  //     output at 32,000) and size a manual compaction's kept tail: a quarter of context less output, 2,000 to 15,000
+  //     tokens (session/compaction.ts) ---
+  "compaction": { "auto": false },
+
+  // --- Server: no "server" block here. "opencode serve" takes its address only from the command line and the
+  //     global config, not from this file; the launcher passes the loopback address and the port ---
+
+  // --- Nothing shared, no update checks ---
+  "share": "disabled",
+  "autoupdate": false,
+
+  // --- No programs started by OpenCode for the agent. Searching (grep, glob) uses ripgrep from the workbench's
+  //     runtimes: the one program OpenCode runs ---
+  "formatter": false,  // formatters run tools a project can bring along (prettier and the like)
+  "lsp": false,        // language servers are programs too
+  "snapshot": false,   // snapshots run git; off anyway for a project without repository metadata. Undo: discard in the editor
+  "mcp": {},
+
+  // --- Set per server run, see above ---
+  "instructions": [],
+
+  "agent": {
+    // Titles: OpenCode sends a new conversation's title request to its model beside the first call, and with one
+    // slot on the model server the first call waits for it; the models reasoned there at length. These options
+    // reach the title request only, and with enable_thinking false both reference chat templates write an empty
+    // think block
+    "title": {
+      "options": { "chat_template_kwargs": { "enable_thinking": false } }
+    },
+    // The compaction agent's system prompt, replacing 1.19.5's agent/prompt/compaction.txt. The summary's template
+    // comes in the request, and only a plugin could change it
+    "compaction": {
+      "prompt": "<prompts/compaction-agent.txt>"
+    }
+  },
+
+  // --- The job commands, sent by the owner. A template is the message sent: the server fills in $ARGUMENTS (what
+  //     follows the command, further lines included), then attaches each @<path> as a read result, without a
+  //     permission ask (session/prompt.ts). No agent or model: a command runs on the conversation's. The templates
+  //     avoid $<digit>, !` and any other @ ---
+  "command": {
+    "jobstart": {
+      "description": "Start a job: /jobstart <goal>",
+      "template": "<commands/jobstart.txt>"
+    },
+    "jobnext": {
+      "description": "Add a request to the open job: /jobnext <request>",
+      "template": "<commands/jobnext.txt>"
+    },
+    "jobsleep": {
+      "description": "Write the checkpoint (dreams.md) before /compact",
+      "template": "<commands/jobsleep.txt>"
+    },
+    "jobresume": {
+      "description": "Continue the job after /compact or in a new session",
+      "template": "<commands/jobresume.txt>"
+    },
+    "jobend": {
+      "description": "Close the job: fold todo.md into knowledge.md, after testing and deploying",
+      "template": "<commands/jobend.txt>"
+    }
+  },
+
+  // --- Permissions: the second layer; the operating system is the boundary (the agent account, file permissions,
+  //     firewall). OpenCode adds these after its own defaults for every agent (build, plan, and the subagents general
+  //     and explore), and the last matching rule wins. A tool denied with "*" is removed from the model's tool list.
+  //     Not listed, so OpenCode's defaults apply: reading, searching and questions to the owner are allowed; reading
+  //     .env files asks; editing is allowed in build mode and refused in plan mode (an "edit" rule here would apply
+  //     to plan mode too) ---
+  "permission": {
+    "bash": "deny",                // no shell: the agent writes test procedures for the owner instead
+    "webfetch": "deny",
+    "websearch": "deny",
+    "external_directory": "deny",  // nothing outside the project folder (the session folder lies inside it)
+    "doom_loop": "ask",            // the same tool call three times in a row: ask the owner
+    "todowrite": "deny",           // todo.md in the session folder is the task list; the todo tool's own description,
+                                   // which asks for a todo list for any task of 3+ steps, won over it
+    "task": "deny"                 // no subagents: an explore subagent overflowed the context at 226k, and the coder
+                                   // reads again what it delegated
+  }
+}
