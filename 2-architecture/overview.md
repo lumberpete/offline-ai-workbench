@@ -53,9 +53,9 @@ The router maps role names to models, one profile per hardware state, chosen at 
 | --- | --- | --- |
 | Build | llama.cpp CUDA | llama.cpp Vulkan, pinned to the integrated GPU |
 | `chat` | Vision model, long context | The same model, shorter context |
-| `coder` | Mixture-of-experts coder, long context, compact cache | The same model, short context |
+| `coder` | One of the profile's coder candidates, long context, compact cache | A candidate that runs there, short context |
 | `embed` | Small embedding model, on demand | The same |
-| Optional models | By their own IDs, chosen per coding session | Not defined |
+| Coder candidates | Marked in the profile; the coding launcher moves `coder` among them | The same, fewer |
 
 The large models share one swap group, so only one is loaded at a time; the embedding model sits outside it, loaded on the first request and unloaded when idle. A profile change takes effect at the router's next start. Which models, sizes and contexts: [`../1-hardware/reference-build.md`](../1-hardware/reference-build.md).
 

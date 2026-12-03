@@ -8,4 +8,4 @@ Close the job: the owner has tested and deployed its work. Attached: @__SESSION_
 - Goals: only if the owner changed them during the job.
 One fact per line, at most about 100 lines: merge or replace lines that no longer hold rather than adding, and leave out what mattered only inside this job.
 3. Reset todo.md to its empty state ("# Todo", then "No job open. /jobstart <goal> starts one.") and dreams.md to "# Dreams", then "No checkpoint yet in this job."
-4. Edit nothing in the project. Answer with knowledge.md's changes: each line added, changed (before and after) or removed.
+4. Edit nothing in the project. Answer in one line: how many lines of knowledge.md were added, changed and removed; the owner reviews them in the diff.

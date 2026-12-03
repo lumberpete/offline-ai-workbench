@@ -9,41 +9,41 @@ A llama.cpp server's memory is more than its weights. Read each part from the se
 | Part | Grows with | Reference figures |
 | --- | --- | --- |
 | Weights | The quantisation | On the GPU, in RAM, or split |
-| KV cache | Context length × cache type | Hybrid models keep it only in their attention layers: the coder 20 KiB per token at f16 in 10 of its 40 layers; Qwen3.8-27B 34 KiB per token at q8_0 in 16 of its 64 |
-| Recurrent state | Fixed | The coder 251 MiB, the 27B 150 MiB |
-| Draft model's cache (speculative decoding) | Context length | The coder's MTP draft: 2 KiB per token in 1 layer. It ignores the main cache's type flags and stays f16 |
+| KV cache | Context length × cache type | Hybrid models keep it only in their attention layers: Qwen3.6 20 KiB per token at f16 in 10 of its 40 layers; Qwen3.8-27B 34 KiB per token at q8_0 in 16 of its 64 |
+| Recurrent state | Fixed | Qwen3.6 251 MiB, the 27B 150 MiB |
+| Draft model's cache (speculative decoding) | Context length | Qwen3.6's MTP draft: 2 KiB per token in 1 layer. It ignores the main cache's type flags and stays f16 |
 | Compute buffers | Context and batch size | The 27B: 340 MiB at 48k, 740 MiB at 128k |
-| Vision projector | Fixed, plus a worst-case reserve (below) | The coder's estimate: 1,130.63 MiB |
-| Pinned host buffers | What sits in RAM | The coder's RAM-held experts: 10.4–12.5 GB |
+| Vision projector | Fixed, plus a worst-case reserve (below) | Qwen3.6's estimate: 1,130.63 MiB |
+| Pinned host buffers | What sits in RAM | Qwen3.6's RAM-held experts: 10.4–12.5 GB |
 
 ## Mixture-of-experts models and RAM
 
-A mixture-of-experts model uses only a few experts per token, so experts that don't fit on the card can run from system RAM at a cost that is tolerable. llama.cpp's automatic fit puts as much as fits in VRAM and leaves the rest of the experts in RAM. The coder at 192k keeps the experts of 23 of its layers in RAM, about 10.5 GB.
+A mixture-of-experts model uses only a few experts per token, so experts that don't fit on the card can run from system RAM at a cost that is tolerable. llama.cpp's automatic fit puts as much as fits in VRAM and leaves the rest of the experts in RAM. Qwen3.6 at 192k keeps the experts of 23 of its layers in RAM, about 10.5 GB.
 
 - One layer's experts are about 474 MiB, so every ~474 MiB of extra cache moves one more layer's experts to RAM.
-- Each layer moved costs speed. With 27 layers' experts in RAM the coder read 501 and wrote 33.6 tokens/s; with 23, it read 570 and wrote 40.2.
+- Each layer moved costs speed. With 27 layers' experts in RAM Qwen3.6 read 501 and wrote 33.6 tokens/s; with 23, it read 570 and wrote 40.2.
 - A dense model has no experts to move: it fits whole or it doesn't. Run it with the fit off and every layer on the GPU, so an oversized context shows up as memory moved out of VRAM (below) instead of as a quiet change of placement.
 
 ## The silent spill
 
 On Windows, the GPU driver doesn't fail an allocation when the card is full. It moves part of the GPU's memory to system RAM ("shared GPU memory"), and the program carries on, slower, without an error. On the reference card this starts once the card's total passes ~16,000 of its 16,311 MiB. Check what your platform does instead (no other platform has been tried: [`../5-other-platforms/`](../5-other-platforms/)); the design assumes nothing tells you.
 
-- **The cost is large.** Chat sharing the card with the voice model fell from ~45 to ~7 tokens/s. The coder loaded beside the resident embedding model had 495 MiB moved and read its prompt at 164 tokens/s instead of 483; writing barely changed.
-- **The fit can't see it coming.** llama.cpp's fit doesn't count memory that other processes hold. It planned the coder the same with the embedding model resident (2,176 MiB) as without.
+- **The cost is large.** Chat sharing the card with the voice model fell from ~45 to ~7 tokens/s. Qwen3.6 loaded beside the resident embedding model had 495 MiB moved and read its prompt at 164 tokens/s instead of 483; writing barely changed.
+- **The fit can't see it coming.** llama.cpp's fit doesn't count memory that other processes hold. It planned Qwen3.6 the same with the embedding model resident (2,176 MiB) as without.
 - **How much moves depends on history.** The same command, after different earlier runs since the start, has run at very different speeds. A measurement means something only from a known state.
 - **To see it:** per-process GPU memory, dedicated and shared ([`../4-windows/implementation.md`](../4-windows/implementation.md) has where Windows reports it). Pinned host buffers count as shared memory too, so subtract them and compare with the same model's figure from a clean start; anything above that is memory the driver moved.
 
 ## Staying below the cliff
 
-- **Headroom in the fit target.** llama.cpp's fit keeps a margin free (its target). The coder runs with `--fit-target 512`, which puts the card at ~15,365 MiB and leaves ~635 MiB below the spill point for everything else. A browser renders on the card too: 120–330 MiB seen.
-- **The projector's reserve.** llama.cpp (b12377) adds the vision projector's estimated worst case to the fit target: for the coder 2,129 MiB instead of 1,024. With the projector on the CPU (`--no-mmproj-offload`), the target falls back to 1,024 and three more layers' experts fit on the GPU. The cost: images sent to the coder are encoded on the CPU.
+- **Headroom in the fit target.** llama.cpp's fit keeps a margin free (its target). The mixture-of-experts coders run with `--fit-target 512`, which puts the card at ~15,365 MiB with Qwen3.6 and leaves ~635 MiB below the spill point for everything else. A browser renders on the card too: 120–330 MiB seen.
+- **The projector's reserve.** llama.cpp (b12377) adds the vision projector's estimated worst case to the fit target: for Qwen3.6 2,129 MiB instead of 1,024. With the projector on the CPU (`--no-mmproj-offload`), the target falls back to 1,024 and three more layers' experts fit on the GPU. The cost: images sent to Qwen3.6 are encoded on the CPU.
 - **The display on another GPU.** Connect the monitor to the integrated GPU's output, so the discrete card's VRAM stays free for models.
 
 ## One large model at a time
 
 The chat or the coding model stays loaded; anything else that needs the GPU unloads it first.
 
-- **The router swaps.** The chat model, the coder and the optional coding models share one swap group: one at a time, a switch reloading in ~20–50 s.
+- **The router swaps.** The chat model and the coder candidates share one swap group: one at a time, a switch reloading in ~20–50 s.
 - **Other GPU users unload it first.** Photo indexing and voice generation ask the router to unload its models before they start. Voice runs each job in a worker process that exits afterwards: a first version that released the model inside its server process kept 3.5 GB, and chat came back at 6.2 tokens/s; with the worker, GPU memory returned to 0 and chat to 44.3.
 - **The embedding model loads on demand.** The first embeddings request loads it (~1.3 s docked), and the router unloads it after 600 idle seconds. The coding launcher unloads every model at start, so the coder loads alone. One rule is the owner's to keep, not enforced: no document collections while the coding agent runs.
 - **Video takes the whole card.** LTX-2.5's distilled transformer alone (NVFP4, 17.44 GiB) is larger than the card. ComfyUI uses 15.3–15.9 GB of VRAM plus 5.6–7.8 GB of shared memory, held until it stops. Its launcher unloads the router's models and refuses to start while other processes hold GPU memory; chat isn't used while it renders, and it is stopped when done.
@@ -56,7 +56,7 @@ RAM holds what the card can't: the loaded model's RAM-held experts and pinned bu
 
 Undocked, the reference build runs on the Intel Arc integrated GPU through llama.cpp's Vulkan build, with each model whole in the integrated GPU's shared memory (system RAM; Vulkan reported 37,096 MiB).
 
-- **Speed:** chat ~13 tokens/s, the coder 17–23 writing. It reads new prompt tokens at roughly the speed it writes, so a long prompt or a compaction costs minutes. Contexts stay at 32k.
+- **Speed:** chat ~13 tokens/s, Qwen3.6 17–23 writing. It reads new prompt tokens at roughly the speed it writes, so a long prompt or a compaction costs minutes. Contexts stay at 32k.
 - **Against the alternatives:** Vulkan ran at about twice the CPU build's speed and wrote faster than SYCL, whose first load took five minutes (kernel compilation).
 - **Kernels that don't run:** llama.cpp's kernels for Intel's Xe GPUs (decode since b12110, prefill flash attention since b12377) need the Vulkan extension `VK_KHR_cooperative_matrix`, which the reference build's iGPU driver doesn't offer. `vulkaninfo` shows whether yours does.
 

@@ -22,9 +22,10 @@ The one machine this design was built and tested on, what it ran and what it mea
 | Role | Model | Files | Context, docked / undocked | Placement, docked |
 | --- | --- | --- | --- | --- |
 | `chat` | Gemma 4 26B-A4B, Unsloth UD-Q4_K_XL, with its vision projector | 17.0 GB, projector 1.2 GB | 64k / 32k | llama.cpp's automatic fit |
-| `coder` | Qwen3.6 35B-A3B MTP build, UD-Q4_K_XL, with its vision projector; MTP speculative decoding | 22.8 GB, projector 0.9 GB | 192k with a q8_0 cache / 32k with f16 | Experts of 23 layers in RAM (~10.5 GB); projector on the CPU; fit target 512 MiB |
+| `coder` | Inkling 2 Mini, Unsloth UD-IQ4_XS (the mainline llama.cpp files), a looped mixture of experts | 15.73 GB | 192k with a q8_0 cache / — | llama.cpp's automatic fit, fit target 512 MiB; the model card's sampling in its command. First-guess settings, sufficient for real work |
+| Coder candidate; `coder` undocked | Qwen3.6 35B-A3B MTP build, UD-Q4_K_XL, with its vision projector; MTP speculative decoding | 22.8 GB, projector 0.9 GB | 192k with a q8_0 cache / 32k with f16 | Experts of 23 layers in RAM (~10.5 GB); projector on the CPU; fit target 512 MiB |
 | `embed` | Qwen3-Embedding-0.6B, Q8_0; 8k context, 1,024 dimensions | 0.64 GB | the same | Loaded on demand |
-| Optional coding models (docked only) | Qwen3.8-27B (dense), Unsloth UD-IQ4_XS and UD-IQ3_XXS | 14.35 GB and 10.93 GB | 49,152 and 131,072, q8_0 cache | Every layer on the GPU, fit off |
+| Coder candidates (docked only) | Qwen3.8-27B (dense), Unsloth UD-IQ4_XS and UD-IQ3_XXS | 14.35 GB and 10.93 GB | 262,144 and 131,072, q8_0 cache | Every layer on the GPU, fit off; at 262,144 what VRAM can't hold sits in shared memory. In real work: satisfying speed, weaker code (thinking loops, uneven accuracy on the same task) |
 | Voice generation and cloning | Chatterbox Multilingual V3; built-in voice or cloned from a reference clip | 13.87 GB, the repository's English-only weights included | — | GPU, in a worker process per job that exits afterwards; the router's models unload first |
 | Transcription | Whisper large-v3, converted for CTranslate2 (faster-whisper); int8_float16 docked, int8 on the CPU undocked | 3.09 GB | — | GPU, ~1.5–2 GB; loaded on the first request, released after 10 idle minutes |
 | Video | LTX-2.5: distilled transformer NVFP4 (17.44 GiB), Gemma 4 12B int8 text encoder (14.32 GiB), VAEs and upscalers | 37.19 GB | — | Larger than the card; spills into shared memory |
@@ -37,14 +38,13 @@ Language models, tokens per second:
 | Model | Docked: reading / writing | Undocked: writing |
 | --- | --- | --- |
 | `chat` | — / ~45 | ~13 |
-| `coder`, fixed test (a ~14,250-token prompt, then 2,000 tokens written) | ~570 / ~40 | 17–23, prompt reading at a similar speed |
-| `coder` in the coding agent's calls | — / ~25–60 | — |
-| Qwen3.8-27B UD-IQ4_XS, thinking off | ~1,040 / 25 | not defined |
+| Qwen3.6, fixed test (a ~14,250-token prompt, then 2,000 tokens written) | ~570 / ~40 | 17–23, prompt reading at a similar speed |
+| Qwen3.6 in the coding agent's calls | — / ~25–60 | — |
 | Qwen3.8-27B UD-IQ3_XXS, thinking off | ~950 / 29 | not defined |
 
-- MTP speculative decoding makes the coder's generation ~17% faster, and works with its vision projector and on Vulkan too (76% of drafts accepted undocked).
+- MTP speculative decoding makes Qwen3.6's generation ~17% faster, and works with its vision projector and on Vulkan too (76% of drafts accepted undocked).
 - Switching between large models reloads in ~20–50 s.
-- **How far to trust a number:** identical chat requests vary by ±6–10%; a fixed 2,000-token write repeats within ~0.5% in one session and ~4% across sessions. A later run of the benchmark, after the benchmark itself changed, read the coder's prompt at ~317 tokens/s and wrote ~35; the cause was not investigated. Treat the table as the best seen.
+- **How far to trust a number:** identical chat requests vary by ±6–10%; a fixed 2,000-token write repeats within ~0.5% in one session and ~4% across sessions. A later run of the benchmark, after the benchmark itself changed, read Qwen3.6's prompt at ~317 tokens/s and wrote ~35; the cause was not investigated. Treat the table as the best seen.
 
 Video, LTX-2.5, per 5-second clip (24 fps, 121 frames):
 

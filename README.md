@@ -27,7 +27,8 @@ This is a build of many sessions, not an afternoon.
   - `/jobstart` writes the job's plan before the first edit;
   - `/jobnext` adds a follow-up to the plan;
   - `/jobsleep` distils the working buffer into files on disk: the plan brought up to date, and a checkpoint of what the agent has learned. The job then survives a compaction, a new conversation or a powered-off PC;
-  - `/jobresume` picks the job up in a fresh context;
+  - `/jobresume` picks the job up in a fresh context and waits;
+  - `/jobreview` reviews the plan or the changes as an adversary, in a fresh context, and changes nothing;
   - `/jobend` folds what lasts into a curated knowledge file that you approve.
 
   Reads are planned within a budget from an inventory of the part of the project in scope, so large codebases don't overflow the context.

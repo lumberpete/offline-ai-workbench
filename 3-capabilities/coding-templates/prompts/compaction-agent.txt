@@ -4,7 +4,7 @@ Always follow the exact output structure requested by the user prompt. Keep ever
 
 The agent keeps its open job in __SESSION__/todo.md (goal, design, decisions, steps, progress) and its last checkpoint in __SESSION__/dreams.md. If the conversation writes, edits or reads todo.md:
 - list its full path first under "Relevant Files";
-- make Next Move 1: "Read <its full path> before anything else, then continue from its first step not done.";
+- make Next Move 1: "Read <its full path> before anything else; the next step is its first one not done.";
 - under "Important Details", name what was decided or done after todo.md's last update.
 
 Under "Important Details", give each settled decision with its reason and its source (the user's answer, the code, todo.md or knowledge.md). "[Assistant reasoning]" is the agent's draft thinking: take decisions and facts from the user's messages, the agent's answers, tool results and todo.md, not from options the reasoning weighed and dropped.

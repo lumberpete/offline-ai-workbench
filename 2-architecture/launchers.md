@@ -7,7 +7,7 @@ How the launchers and the scripts around them are shaped. The design came out of
 | Launcher | Its own actions besides start, stop and status |
 | --- | --- |
 | General (chat and tools) | — |
-| Coding agent | New session, inventory, attach the client, report on a session |
+| Coding agent | New session, inventory, attach the client, report on a session, choose the coder model |
 | Video generation | Run batch jobs |
 
 - **Each starts its pipeline from a stopped workbench,** starting only what that pipeline needs and reusing what another pipeline already runs.

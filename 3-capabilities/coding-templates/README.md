@@ -1,6 +1,6 @@
 # Coding templates
 
-The reference build's coding-agent files, as templates: the server configuration, the standing instructions, three prompts, the five job commands and the five session files. They ran with OpenCode 1.19.5 and the reference coder. How they fit together, and why, is in [`../coding-agent.md`](../coding-agent.md).
+The reference build's coding-agent files, as templates: the server configuration, the standing instructions, three prompts, the six job commands and the five session files. They ran with OpenCode 1.19.5 and the reference coder. How they fit together, and why, is in [`../coding-agent.md`](../coding-agent.md).
 
 | File | Becomes | Filled in |
 | --- | --- | --- |
@@ -9,8 +9,8 @@ The reference build's coding-agent files, as templates: the server configuration
 | [`prompts/build-agent.txt`](prompts/build-agent.txt) | `agent.build.prompt`, replacing OpenCode's default prompt | `__SESSION__` |
 | [`prompts/compaction-agent.txt`](prompts/compaction-agent.txt) | `agent.compaction.prompt` | `__SESSION__` |
 | [`prompts/inventory-entry.txt`](prompts/inventory-entry.txt) | The system prompt of the inventory's descriptions, one request per file or read range, with reasoning off | — |
-| [`commands/`](commands/) `jobstart`, `jobnext`, `jobsleep`, `jobresume`, `jobend` | `command.<name>.template` | `$ARGUMENTS` by OpenCode; `__SESSION__`, `__SCOPE__`, `__BUDGET__` by the launcher |
-| [`session/`](session/) `character.md`, `way-of-working.md`, `knowledge.md`, `todo.md`, `dreams.md` | A new session's files, written by the launcher's new-session action | `[[owner: …]]` by the owner before the first start |
+| [`commands/`](commands/) `jobstart`, `jobnext`, `jobsleep`, `jobresume`, `jobreview`, `jobend` | `command.<name>.template` | `$ARGUMENTS` by OpenCode; `__SESSION__`, `__SCOPE__`, `__BUDGET__` by the launcher |
+| [`session/`](session/) `character.md`, `way-of-working.md`, `knowledge.md`, `todo.md`, `dreams.md` | A new session's files, written by the launcher's new-session action; `way-of-working.md` without its opening comment, which is for the owner | `[[owner: …]]` by the owner before the first start |
 
 - **Placeholders.** `__SESSION__` is the session folder's path, `__SCOPE__` the scope, `__BUDGET__` the read budget in tokens; the launcher replaces them at each start, in the copies it writes. `[[owner: …]]` marks what the owner writes; the start refuses while one is left. In `server-config.jsonc`, `<…>` marks what you choose once, and `"<prompts/…>"` or `"<commands/…>"` the file whose text the launcher puts there as a JSON string.
 - **Paths.** The agent writes paths exactly as given, so give `__SESSION__` in the form the agent program reports paths on your platform, and use one separator throughout.

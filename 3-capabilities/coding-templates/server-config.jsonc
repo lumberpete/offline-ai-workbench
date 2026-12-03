@@ -4,10 +4,9 @@
 // way. The server reads only the filled-in copy, in the agent's config folder.
 //
 // The launcher fills in per server run:
-//   provider.workbench.models.coder.limit   context = the active profile's coder context (192k on the GPU, 32k on
-//                                           the integrated GPU), output = a third of it
-//   provider.workbench.models[<optional>]   the same from each optional model's context in the profile; removed
-//                                           when the profile doesn't define it, so the integrated GPU offers coder alone
+//   provider.workbench.models.coder         name "coder (<model ID>)" and limit: context = that of the model holding
+//                                           the role coder in the active profile (the launcher's coder action moves
+//                                           the role), output = a third of it
 //   instructions                            the session's character.md and way-of-working.md (copies in the agent's
 //                                           config folder), standing-instructions.md (deployed there as AGENTS.md),
 //                                           then the project's own root AGENTS.md if it has one
@@ -16,8 +15,8 @@
 //   command.<name>.template                 commands/<name>.txt
 //   __SESSION__, __SCOPE__, __BUDGET__      in all of those: the session folder (inside the project), its scope
 //                                           (a folder of the project, or the whole project) and the read budget
-//                                           per conversation (a third of coder's context: 65,536 on the GPU, 10,922
-//                                           on the integrated GPU)
+//                                           per conversation (the budget the profile sets for coder's model, or a
+//                                           third of its context)
 // and the server's environment: the agent's key, the server's password, the offline switches
 // (../../2-architecture/offline-provisioning.md) and project config switched off. Without that switch, a config
 // file or config folder in the project (the agent can write both) would be read after this one and override it,
@@ -37,31 +36,27 @@
         "apiKey": "{env:WORKBENCH_AGENT_KEY}" // from the server's environment, set by the launcher
       },
       "models": {
+        // One model: OpenCode asks the router for coder, which serves the profile's model holding that role
         "coder": {
           "name": "coder",
           "limit": { "context": 196608, "output": 65536 } // set per server run from the profile
-        },
-        // Optional models, chosen per conversation in the client (/models) and asked for by their router IDs.
-        // The reference build offers two builds of a dense 27B this way
-        "<optional-model-id>": {
-          "name": "<optional-model-id>",
-          "limit": { "context": 49152, "output": 16384 } // set per server run from the profile, or removed
         }
       }
     }
   },
   "model": "workbench/coder",
   // No small_model: 1.19.5 then writes titles with the conversation's own model (none of this provider's models has
-  // a small-model family, and the hosted provider is disabled), so a conversation on an optional model causes no swap
-  // to coder. Compaction follows the conversation's model as well (its agent has no model of its own; so would
-  // subagents, which are denied below). Checked in its source (the small-model lookup, the title agent, the task tool)
+  // a small-model family, and the hosted provider is disabled). Compaction follows the conversation's model as well
+  // (its agent has no model of its own; so would subagents, which are denied below). Checked in its source (the
+  // small-model lookup, the title agent, the task tool)
 
   // --- Compaction: manual only. With auto false, 1.19.5 never compacts by itself, and a request that overflows the
   //     context ends with an error and leaves the conversation idle, with no recovery replay (session/overflow.ts,
-  //     session/processor.ts). The owner watches the context and sends /jobsleep, /compact and /jobresume while there
-  //     is still room for the checkpoint. The models' limits (no limit.input) then only cap an answer (OpenCode caps
-  //     output at 32,000) and size a manual compaction's kept tail: a quarter of context less output, 2,000 to 15,000
-  //     tokens (session/compaction.ts) ---
+  //     session/processor.ts). The owner watches the context and sends /jobsleep, then /new and /jobresume, while
+  //     there is still room for the checkpoint; /compact only after an overflow, when no checkpoint could be
+  //     written. The model's limits (no limit.input) then only cap an answer (OpenCode caps output at 32,000) and
+  //     size a manual compaction's kept tail: a quarter of context less output, 2,000 to 15,000 tokens
+  //     (session/compaction.ts) ---
   "compaction": { "auto": false },
 
   // --- Server: no "server" block here. "opencode serve" takes its address only from the command line and the
@@ -84,10 +79,11 @@
   "agent": {
     // Titles: OpenCode sends a new conversation's title request to its model beside the first call, and with one
     // slot on the model server the first call waits for it; the models reasoned there at length. These options
-    // reach the title request only, and with enable_thinking false both reference chat templates write an empty
-    // think block
+    // reach the title request only. Each chat template reads its own switch and ignores the other: with
+    // enable_thinking false the Qwen templates write an empty think block; Inkling 2 Mini's takes
+    // reasoning_effort, and at none still reasons, less
     "title": {
-      "options": { "chat_template_kwargs": { "enable_thinking": false } }
+      "options": { "chat_template_kwargs": { "enable_thinking": false, "reasoning_effort": "none" } }
     },
     // The compaction agent's system prompt, replacing 1.19.5's agent/prompt/compaction.txt. The summary's template
     // comes in the request, and only a plugin could change it
@@ -110,12 +106,16 @@
       "template": "<commands/jobnext.txt>"
     },
     "jobsleep": {
-      "description": "Write the checkpoint (dreams.md) before /compact",
+      "description": "Write the checkpoint (dreams.md) before /new",
       "template": "<commands/jobsleep.txt>"
     },
     "jobresume": {
-      "description": "Continue the job after /compact or in a new session",
+      "description": "Pick up the open job in a new session (or after /compact), then wait",
       "template": "<commands/jobresume.txt>"
+    },
+    "jobreview": {
+      "description": "Review the open job's plan or changes; changes nothing",
+      "template": "<commands/jobreview.txt>"
     },
     "jobend": {
       "description": "Close the job: fold todo.md into knowledge.md, after testing and deploying",
