@@ -63,7 +63,7 @@ This is a build of many sessions, not an afternoon.
 
 ## Status
 
-Built and in use on one machine with Windows 11 Pro; nothing has been done or tested on another platform ([`5-other-platforms/`](5-other-platforms/)). Models and versions are named as tested at the time of writing (November 2026); where a gotcha depends on a version, the version is given.
+Built and in use on one machine with Windows 11 Pro; nothing has been done or tested on another platform ([`5-other-platforms/`](5-other-platforms/)). Models and versions are named as tested at the last update (2026-12-04); where a gotcha depends on a version, the version is given.
 
 ## Licence
 

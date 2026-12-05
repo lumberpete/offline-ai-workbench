@@ -25,7 +25,7 @@ The one machine this design was built and tested on, what it ran and what it mea
 | `coder` | Inkling 2 Mini, Unsloth UD-IQ4_XS (the mainline llama.cpp files), a looped mixture of experts | 15.73 GB | 192k with a q8_0 cache / — | llama.cpp's automatic fit, fit target 512 MiB; the model card's sampling in its command. First-guess settings, sufficient for real work |
 | Coder candidate; `coder` undocked | Qwen3.6 35B-A3B MTP build, UD-Q4_K_XL, with its vision projector; MTP speculative decoding | 22.8 GB, projector 0.9 GB | 192k with a q8_0 cache / 32k with f16 | Experts of 23 layers in RAM (~10.5 GB); projector on the CPU; fit target 512 MiB |
 | `embed` | Qwen3-Embedding-0.6B, Q8_0; 8k context, 1,024 dimensions | 0.64 GB | the same | Loaded on demand |
-| Coder candidates (docked only) | Qwen3.8-27B (dense), Unsloth UD-IQ4_XS and UD-IQ3_XXS | 14.35 GB and 10.93 GB | 262,144 and 131,072, q8_0 cache | Every layer on the GPU, fit off; at 262,144 what VRAM can't hold sits in shared memory. In real work: satisfying speed, weaker code (thinking loops, uneven accuracy on the same task) |
+| Coder candidate (docked only) | Qwen4-35B-A3B, Unsloth UD-IQ4_XS, a mixture of experts with ~3B active: the weights with an MTP head, and an n-gram table in a second file | 20.5 GB, table 11.5 GB | 192k with a q8_0 cache / — | llama.cpp's automatic fit, fit target 512 MiB; the table read lazily from the drive, with the model's own server flags; MTP speculative decoding; the workbench's copy of its chat template ([`../3-capabilities/coding-agent.md`](../3-capabilities/coding-agent.md), "Prompts and configuration"). Needs llama.cpp b12969 or later. First-guess settings, judged in real work |
 | Voice generation and cloning | Chatterbox Multilingual V3; built-in voice or cloned from a reference clip | 13.87 GB, the repository's English-only weights included | — | GPU, in a worker process per job that exits afterwards; the router's models unload first |
 | Transcription | Whisper large-v3, converted for CTranslate2 (faster-whisper); int8_float16 docked, int8 on the CPU undocked | 3.09 GB | — | GPU, ~1.5–2 GB; loaded on the first request, released after 10 idle minutes |
 | Video | LTX-2.5: distilled transformer NVFP4 (17.44 GiB), Gemma 4 12B int8 text encoder (14.32 GiB), VAEs and upscalers | 37.19 GB | — | Larger than the card; spills into shared memory |
@@ -40,7 +40,6 @@ Language models, tokens per second:
 | `chat` | — / ~45 | ~13 |
 | Qwen3.6, fixed test (a ~14,250-token prompt, then 2,000 tokens written) | ~570 / ~40 | 17–23, prompt reading at a similar speed |
 | Qwen3.6 in the coding agent's calls | — / ~25–60 | — |
-| Qwen3.8-27B UD-IQ3_XXS, thinking off | ~950 / 29 | not defined |
 
 - MTP speculative decoding makes Qwen3.6's generation ~17% faster, and works with its vision projector and on Vulkan too (76% of drafts accepted undocked).
 - Switching between large models reloads in ~20–50 s.

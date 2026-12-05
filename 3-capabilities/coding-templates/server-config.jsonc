@@ -79,9 +79,10 @@
   "agent": {
     // Titles: OpenCode sends a new conversation's title request to its model beside the first call, and with one
     // slot on the model server the first call waits for it; the models reasoned there at length. These options
-    // reach the title request only. Each chat template reads its own switch and ignores the other: with
-    // enable_thinking false the Qwen templates write an empty think block; Inkling 2 Mini's takes
-    // reasoning_effort, and at none still reasons, less
+    // reach the title request only. Each chat template reads its own switch: with enable_thinking false Qwen3.6's
+    // writes an empty think block and ignores reasoning_effort; Inkling 2 Mini's takes reasoning_effort, and at none
+    // still reasons, less; Qwen4-35B-A3B's raises an error on none, so the reference build loads a copy of it that
+    // turns none and enable_thinking false into off (coding-agent.md, "Prompts and configuration")
     "title": {
       "options": { "chat_template_kwargs": { "enable_thinking": false, "reasoning_effort": "none" } }
     },

@@ -18,9 +18,9 @@ These are the design. Treat each as fixed unless the owner decides otherwise, an
 3. **One root, enforced by the operating system.** The services run as a dedicated account that can write only inside the workbench's folder, and its program folders are read-only to that account. Everything else is denied by default.
 4. **Offline, enforced by the operating system.** The firewall blocks the service and agent accounts from every address except loopback.
 5. **Localhost only, with keys.** Every service binds to the loopback address and requires a key. An exception is a recorded decision that says what makes it acceptable.
-6. **The coding agent writes code, nothing more.** It runs as its own account with access to a copy of one project at a time: no shell, no code execution, no network. The owner reviews every diff and runs every test.
+6. **The coding agent writes code, nothing more.** It runs as its own account with access to a copy of one project at a time: no shell, no code execution, no network. The owner reviews every diff and runs every test. Nothing the agent wrote runs or ships anywhere before that review; the review is the owner's responsibility, by design, and no tool takes it over.
 7. **What the agent reads later as instructions passes the owner first.** Rule, memory and knowledge files that a later run loads take effect only after the owner has reviewed and committed them.
-8. **Proven, not assumed.** Confinement, process isolation and offline operation are checked by tests that try what must fail, never by reading permission lists.
+8. **Proven, not assumed.** Confinement, process isolation and offline operation are checked by tests that try what must fail, never by reading permission lists. Test the coding agent's confinement with real programs run as its account, never by provoking the model: a model's willingness proves nothing about its next run.
 9. **Destructive and system-wide changes** (deleting files, PATH, system settings): give the owner the list of actions to take, not a script that does them out of sight.
 
 ## Start with an interview

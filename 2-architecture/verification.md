@@ -21,6 +21,7 @@ The checks, what each must prove, and when to run it. They are the gates of the 
 | Model benchmark | A model's speed and memory, exactly as its profile runs it | For every model, profile or llama.cpp change |
 | Offline probe | The agent program fetches nothing when offline | After every update of the agent |
 | Agent access check | The agent can't keep or regain a project once its access moves | After changes to the agent's grants, its permissions or the session folders' protection |
+| Account activity audit | What the workbench's accounts did, from the operating system's own records | Now and then, elevated; after anything that looked odd |
 | Video test job | Every video workflow renders, and the GPU is free afterwards | After changes to ComfyUI, the workflows or the batch runner |
 
 ### Acceptance check
@@ -106,6 +107,25 @@ The raw open matters: an ordinary open also asks for rights that the deny refuse
 
 **Passes when** only the control file is regained, the writes landed only where access was granted, and nothing is left behind.
 
+### Account activity audit
+
+What it does, read-only, in an elevated window, over the last days (a week by default): reads the operating system's own records of the workbench's accounts, which a program running as an account can't change, and lists each entry the expected-entries data doesn't explain:
+
+- logons other than the scheduled tasks', and failed ones;
+- programs started outside the program folders, or with a command line their entry doesn't allow;
+- blocked connections;
+- refused file access, grouped by account, program and object;
+- the agent account's writes outside its folders;
+- scheduled tasks the accounts registered, or that run as them beyond the workbench's own;
+- processes and listeners now: the accounts' own only on loopback, with the program expected;
+- name lookups by the accounts' processes.
+
+First it checks the audit settings it relies on and how far back the records reach, and warns where either falls short. The expected entries are data, like the permissions. Reading the records needs elevation, so the audit stays out of the everyday launchers, and no account's permissions change for it.
+
+**With the confinement check:** that check's network part is a real program run as the agent's account with the network connected, and it reports each attempt as allowed or blocked. An audit run afterwards must show each blocked attempt. Together they test the threat model ([`isolation.md`](isolation.md), "The model as an untrusted component") with a real program, never by provoking the model.
+
+**Passes when** every setting it relies on is on and the records cover its window. Its findings are for the owner to explain, not a failure.
+
 ### Video test job
 
 What it does: a short batch job, one take of every workflow at a small size. The runner starts ComfyUI (unloading the router's models first), renders, and stops it.
@@ -122,3 +142,4 @@ What it does: a short batch job, one take of every workflow at a small size. The
 | The permission data | The permissions' compare-and-fix script, confinement check for both accounts, agent access check |
 | The tasks, the launcher or the accounts; an operating-system update | The tasks' compare-and-fix script, process-isolation check |
 | Moving the root | Integrity check, acceptance check, confinement check |
+| Now and then; after anything that looked odd; after a confinement check of the agent's account | Account activity audit, elevated |

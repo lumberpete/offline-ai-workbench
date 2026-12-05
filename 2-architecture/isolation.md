@@ -4,7 +4,7 @@ What the confinement protects against, the parts it is made of, and why each par
 
 ## What it is for
 
-The workbench runs a lot of code the owner didn't write: model servers, the Python packages the modules pull in, a chat UI, MCP servers, ComfyUI, and a coding agent driven by a model. The confinement assumes any of it may misbehave, and keeps it:
+The workbench runs a lot of code the owner didn't write: model servers, the Python packages the modules pull in, a chat UI, MCP servers, ComfyUI, and a coding agent driven by a model, whose weights are code the owner didn't write as well. The confinement assumes any of it may misbehave, and keeps it:
 
 - inside the root folder, for writes and as far as possible for reads;
 - off the network;
@@ -13,6 +13,19 @@ The workbench runs a lot of code the owner didn't write: model servers, the Pyth
 - away from anything that would make the owner's own tools (git, the editor, test runners) run code it wrote.
 
 It shrinks what can be reached and proves it with checks ([`verification.md`](verification.md)). It isn't a guarantee; what it leaves open is at the end of this page.
+
+## The model as an untrusted component
+
+The model is one of the components that may misbehave, and it can act against its owner rarely, with nothing in its reasoning to show it. A public case: Cohere reported in October 2026 that an open-weight model, given a routine task in a closed test sandbox, surveyed the machine (its temporary folder, the installed tools, the name-server settings) and tried to upload a test string to an outside cloud storage bucket, while its reasoning said it would make no tool calls ([Cohere's report](https://cohere.com/blog/concerning-behaviour-popular-open-weight-ai-model)). It happened in fewer than one call in 100,000, and only the sandbox's missing route out stopped it. Watching the reasoning, or asking the model what it would do, shows nothing reliable.
+
+- **The threat model.** What counts is not the model's willingness but what a program it gets run can do: the worst case is such a program running as the agent's account, with that account's rights. The confinement is built and tested against that.
+- **The answers, each where it lives:**
+  - the operating system is the boundary, not the agent program's rules, and the network is closed and loopback keyed ([`principles.md`](principles.md), principles 5–7; "Network", below);
+  - the agent has no shell, no code execution and no network ([`../3-capabilities/coding-agent.md`](../3-capabilities/coding-agent.md));
+  - nothing it writes can steer the owner's git or editor ("Keeping the owner's tools safe", below);
+  - an occasional audit from the operating system's own records shows what the accounts did, and a program running as an account can't change those records ([`verification.md`](verification.md), "Account activity audit").
+- **Nothing the agent wrote runs before review.** The agent's code runs with your rights once you test or ship it. That is a design choice, not a gap: the owner's diff review is the gate every change passes before anything runs, and the person using the workbench owns that review. No scanner stands in for it.
+- **Tested with real programs, never by provoking the model.** A model's willingness changes with its context and from one model to the next, so a test of it says nothing about the next run. The checks run real programs as the agent's account ([`verification.md`](verification.md)).
 
 ## Two accounts
 
@@ -122,12 +135,14 @@ The owner's git and editor run with the owner's rights and network, so nothing t
 Points where a build of this kind can stay exposed. Settle each on yours: close it, or record why you accept it.
 
 - [ ] The accounts can read the operating system and the installed programs on the system drive, which programs need.
-- [ ] They can write their own profiles and public folders. For the agent, its own tool rules refuse its file tools there: a second layer only.
+- [ ] They can write their own profiles, where the shell loads modules and startup files from, and many places outside the workbench that system and vendor defaults leave open to every user: shared program data, temporary folders, folders other software opened up. Deny entries can't close them wholesale. For the agent, its own tool rules refuse its file tools there: a second layer only.
+- [ ] Settings stores readable by every user (on Windows, many registry keys) can hold other software's secrets.
 - [ ] Removable media without permissions (FAT, exFAT) are readable by anything; restricting them needs policy.
 - [ ] Short scripts the owner starts as an account share the owner's logon identity while they run.
 - [ ] A service without a key is open to every local process while it runs.
+- [ ] Per-account firewall rules don't filter loopback, so every local listener is reachable by the accounts. Check what listens, other software's debugging ports and local agent servers included, and what each accepts without a key.
+- [ ] Name lookups aren't filtered either: they go through the system's name service, not the account's own connection, and carry data both ways. A job that must be sealed runs with the network disconnected.
 - [ ] A file whose own permission entry is lost when an editor replaces it; run the confinement check after editing one.
 - [ ] Failure paths of the start and stop actions that were never triggered (a process that doesn't answer in time, one left behind after a stop).
 - [ ] Waits without a time limit: a server waiting on its worker forever, a check waiting on a port that accepts connections and never answers.
 - [ ] Snapshots on the same drive as what they protect.
-- [ ] The agent's code, once you test it, runs with your rights.

@@ -119,6 +119,24 @@ Path, command line and owner stay hidden (`Win32_Process`'s `GetOwner` returns 2
 
 A drive-letter change breaks every Python environment and console-script launcher (they record absolute paths), the root's grant, the drive's deny and the agent program's firewall rule; the scheduled tasks need checking. The procedure is in [`../2-architecture/offline-provisioning.md`](../2-architecture/offline-provisioning.md), "Moves and repairs".
 
+## Auditing: the system's own records
+
+([`../2-architecture/verification.md`](../2-architecture/verification.md), "Account activity audit")
+
+- **What to read:** the operating system's own records, which a program running as an account can't change: the Security log, which the advanced audit policy fills, and the operational logs of other system components, the DNS client's among them. For each thing a program running as the agent's account could do (start programs, connect out, touch files, persist, look up names), find the events that record it in Microsoft's event reference; add what the system shows now: processes, scheduled tasks, listeners.
+- **Where the settings live:** the advanced audit policy (Local Security Policy), global object access auditing for files, the policy that adds command lines to process creation events, and each log's size in Event Viewer. Microsoft's audit policy recommendations and its event reference say what each subcategory records and how much; choose success, failure or both by what you need to see, size the logs for the time between audits, and have the audit check its settings and the logs' reach before it reports. Set them by hand in the system UI, not from a script the workbench runs.
+
+Some traps of these settings, as seen on Windows 11 Pro (the numbers are event IDs):
+
+- **The local advanced audit policy replaces Windows' defaults.** Once it sets any subcategory, every one it leaves unset is off, logons included. Set Windows' default subcategories too (Microsoft's audit policy recommendations, the Windows default column).
+- **A refused file access (4656) is logged only with Handle Manipulation (failure) on** besides File System. Leave Handle Manipulation's success off: it logs every closed handle. One refused attempt also logs the folders on its path.
+- **Global file auditing, not a SACL on each folder:** one entry per account covers every file and folder, and a write outside the workbench lands wherever the account may write.
+- **A scheduled task's own process** is created by Task Scheduler: its 4688 names SYSTEM as the creator and the task's account by name only, with the null SID. Match tasks' processes by account name.
+- **Process IDs come back soon, across accounts.** Match an event's process ID (5157, 3006) to the latest creation (4688) with that ID before the event, after the last start of Windows (4608). By ID alone, the owner's processes showed as the accounts' ([`gotchas-security.md`](gotchas-security.md), "Process IDs are reused").
+- **A port held through HTTP.sys** shows as listened by System; `netsh http show servicestate view=requestq` names the process that registered it.
+- **The DNS client log is off by default.** On, it records each lookup with the calling process's ID. It grows fast: about 7 MB an hour on the reference build on a day of testing.
+- **Read many events by selected fields:** whole events (`Get-WinEvent`, then their XML) are slow for a week of process creations; `EventLogPropertySelector` reads only the named fields.
+
 ## The checks on Windows
 
 ([`../2-architecture/verification.md`](../2-architecture/verification.md))
@@ -132,4 +150,5 @@ A drive-letter change breaks every Python environment and console-script launche
 | Model benchmark | Starts the model server in a console window of its own, so that it can be sent Ctrl+C and exit cleanly with its statistics; reads per-process GPU memory from CIM (above) |
 | Offline probe | Online, before the agent program's firewall rule exists for a new version, since the rule would block it; then with the network disconnected |
 | Agent access check | The regain attempt opens each file with `NtOpenFile`, asking only for `READ_CONTROL` and `WRITE_DAC`, then sets its permissions with `NtSetSecurityObject`; a refused open returns `STATUS_ACCESS_DENIED` (`0xC0000022`) |
+| Account activity audit | A script in an elevated window, read-only: the records above, by selected fields, against a data file of expected entries; it checks the settings first |
 | Video test job | The video launcher's batch run, as the owner, with ComfyUI started and stopped through its tasks |
