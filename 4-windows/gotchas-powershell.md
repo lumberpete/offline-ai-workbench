@@ -40,7 +40,7 @@ The owner pastes commands into a PowerShell 7 window; each of these broke a past
 
 - **Symptom:** later commands in the same window behave differently: the offline switches still set, a variable left over.
 - **Cause:** a dot-sourced block changes the session it runs in.
-- **Fix:** run anything that changes the environment in a separate `pwsh -NoProfile` window, or in a script.
+- **Fix:** run anything that changes the environment in a separate `pwsh -NoProfile` window, or in a script run in a process of its own ("A script typed at the prompt runs in the terminal's process", below).
 
 ### The profile
 
@@ -49,6 +49,12 @@ The owner pastes commands into a PowerShell 7 window; each of these broke a past
 - **Fix:** run every script with `pwsh -NoProfile -File`, and anything that must not inherit the owner's shell in its own process.
 
 ## Starting processes, and other accounts
+
+### A script typed at the prompt runs in the terminal's process
+
+- **Symptom:** once a script had started the agent's terminal client, with home and app-data folders of its own, an editor and git started later from the same terminal ran with the client's folders: git without the owner's global configuration, its `safe.bareRepository` setting gone.
+- **Cause:** a `.ps1` run by typing its path runs in the terminal's own process, so its `$env:` changes and module imports stay there, and every program the terminal starts afterwards inherits them.
+- **Fix:** a script that starts a program with an environment of its own builds that environment on a copy for the child (`ProcessStartInfo.Environment`), never through `$env:`. And every script runs in a process of its own ([`implementation.md`](implementation.md), "Running the scripts").
 
 ### A PowerShell from the Microsoft Store can't run as another account
 
@@ -137,7 +143,8 @@ Short ones: what goes wrong, why, and the fix.
 - **`"$name:"` in a string** is parsed as a drive-qualified variable, and comes out empty or fails. Write `"${name}:"`.
 - **Variable names ignore case.** Assigning to a local `$account` in a script with a parameter `$Account` assigns the parameter, and runs its validation. Use distinct names.
 - **A `foreach (…) {}` statement can't be piped;** piping it is a parse error. Assign it to a variable first, or use `ForEach-Object`.
-- **`pwsh -File <script> a,b`** passes `a,b` to the script as one string, not an array. Pass several values as separate arguments.
+- **`pwsh -File` passes every argument as a string,** so `a,b` reaches the script as one string, not an array. Pass a list as one argument with a separator the script splits; the reference build uses `;`, quoted at the prompt, where it would end the command.
+- **`Remove-Item Function:global:<name>`** removes nothing and reports no error. Remove a function by its plain name (`Remove-Item Function:<name>`), which walks the scopes to find it, then check that none is left.
 - **`ValidatePattern` ignores case,** so a pattern meant to be case-sensitive accepts any case, unless it starts with `(?-i)`.
 - **`ConvertFrom-Json` turns ISO date strings into `DateTime`,** so a date from JSON doesn't equal the same text. Compare with `.ToString('s')`. It also accepts comments and trailing commas, so it reads JSON with comments.
 - **WQL's `LIKE`** (CIM queries) treats `_` as a wildcard and matches more than intended. Write `[_]` for a literal underscore.

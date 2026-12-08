@@ -12,13 +12,13 @@ How artefacts get in while the network stays out. The workbench has two modes: *
 Always under the **owner's** account: the workbench's accounts have no network, and the program folders are read-only to them.
 
 1. Connect the network.
-2. Load the environment block with its online switch, in a window of its own.
+2. Run each provisioning step as a script that sets the environment block, with its online switch, in its own process; nothing is loaded into the terminal ([`launchers.md`](launchers.md), "Script pattern").
 3. Add or update the artefact:
    - **Python packages:** rebuild the module's environment from its full dependency list, which rewrites its project file and lockfile. Read the module's current pins and overrides first. Restrict the resolver to the platform (uv's `environments` and `required-environments`), so a version without a wheel for your platform is rejected at resolve time instead of failing later.
    - **Models:** a pinned, resumable download, fixed to a repository commit and verified against the repository's checksums. For a gated repository, accept its licence, store a fine-grained read-only token once, encrypted to the owner, and pass it to the download tool on standard input, never on the command line. A repository may hold a fork's files at its root and the mainline llama.cpp files in a subfolder under another extension (`.gguf_file`, loading once renamed `.gguf`); its README names the build they need. When the download tool can't pin, pin through the URL: `resolve/<commit>/<path>`.
    - **Binaries:** download, check the SHA-256 against the publisher's own digest (the release's asset digest or checksum file), extract.
 4. Record the artefact in the manifest (version, source, checksum) and write its folder's checksum file.
-5. Disconnect. Restart through the launcher; run the acceptance check and the confinement check ([`verification.md`](verification.md)).
+5. Disconnect. Restart through the launcher; run the acceptance check, which runs the confinement checks as parts ([`verification.md`](verification.md)).
 
 ## First-use downloads
 

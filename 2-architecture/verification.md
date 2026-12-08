@@ -9,13 +9,14 @@ The checks, what each must prove, and when to run it. They are the gates of the 
 - **The probe tries, the owner judges.** The part that runs as a workbench account only attempts each operation and reports what happened, and must report the expected identity. Expectations and verdicts stay in the owner's script, out of the account's reach.
 - **Expectations come from the data.** The confinement check reads the permission data; the acceptance check reads the services data. Neither keeps its own copy.
 - **One result line,** as every script ([`launchers.md`](launchers.md)): PASS and FAIL lines above it, a log file, exit code 1 on failure.
+- **Composed checks run their parts in processes of their own,** each part's result line shown and its output in the check's log. Checks that run together get run every time, not when remembered.
 
 ## The checks
 
 | Check | Proves | Run |
 | --- | --- | --- |
-| Acceptance check | Every service of the general pipeline works, and the keys are enforced | After every change; at the start of every session |
-| Confinement check | Each account reaches exactly what the permission data says | After permission changes, provisioning and operating-system updates |
+| Acceptance check | Every service of the general pipeline works and the keys are enforced; through its parts, the permissions match their data and confine both accounts | After every change; at the start of every session |
+| Confinement check | Each account reaches exactly what the permission data says | As a part of every acceptance check |
 | Process-isolation check | The accounts' processes and the owner's can't open each other | After changes to the tasks, the launcher or the accounts; after operating-system updates |
 | Integrity check | Every artefact matches its checksum | After provisioning, updates and moves |
 | Model benchmark | A model's speed and memory, exactly as its profile runs it | For every model, profile or llama.cpp change |
@@ -33,11 +34,12 @@ What it does:
 - each MCP server through a real MCP client;
 - the chat UI's API with its key;
 - **the agent's key:** the router accepts it, and every other server refuses it. Each server also gets the same request with its own key, which must succeed, so a broken server isn't mistaken for a refusal. Redirects are not followed: a redirect is not a refusal. Send the agent's key first, and give a server that answers one request at a time and slowly a longer limit, or the second request times out behind the first;
-- a full mode adds voice generation and the coder, at several minutes.
+- a full mode adds voice generation and the coder, at several minutes;
+- **then, as parts:** the permissions' comparison with their data (skipped while the agent's server runs, since its grant would show as a difference), and the confinement check for both accounts, the agent's with the running server's project and session.
 
 It refuses to run when the general pipeline isn't running. It doesn't cover ComfyUI; the video test job does.
 
-**Passes when** every check passes; its result line gives the count and `chat`'s speed.
+**Passes when** every check and every part passes; its result line gives the count and `chat`'s speed.
 
 ### Confinement check
 
@@ -64,6 +66,8 @@ What it does:
 - it only opens handles and reads two bytes: it never terminates, writes or injects, and touches nothing but its own throwaway processes.
 
 **Passes when** it says `isolated: yes` for both accounts, against the normal and the elevated target: no account token holds the owner's logon identity, and no right on an owner's process is granted. Before the fix ([`isolation.md`](isolation.md)), the reference build said `no`: both accounts could read the memory of the owner's normal processes and terminate any of them, elevated ones included.
+
+Run it from a normal window, never with the elevated checks: from an elevated window its normal target would be elevated too, and the check would pass for the wrong reason.
 
 ### Integrity check
 
@@ -120,7 +124,7 @@ What it does, read-only, in an elevated window, over the last days (a week by de
 - processes and listeners now: the accounts' own only on loopback, with the program expected;
 - name lookups by the accounts' processes.
 
-First it checks the audit settings it relies on and how far back the records reach, and warns where either falls short. The expected entries are data, like the permissions. Reading the records needs elevation, so the audit stays out of the everyday launchers, and no account's permissions change for it.
+First it checks the audit settings it relies on and how far back the records reach, and warns where either falls short. The expected entries are data, like the permissions. Reading the records needs elevation, so the audit stays out of the everyday launchers, and no account's permissions change for it. It runs with the tasks' compare-and-fix script in compare mode, which needs elevation too: the two parts of one elevated audit.
 
 **With the confinement check:** that check's network part is a real program run as the agent's account with the network connected, and it reports each attempt as allowed or blocked. An audit run afterwards must show each blocked attempt. Together they test the threat model ([`isolation.md`](isolation.md), "The model as an untrusted component") with a real program, never by provoking the model.
 
@@ -138,8 +142,8 @@ What it does: a short batch job, one take of every workflow at a small size. The
 | --- | --- |
 | Start of a session | Acceptance check |
 | Any change | Acceptance check, plus the checks of what the change touches |
-| Provisioning or an update | Integrity check, acceptance check, confinement check for `lab-service`; the model benchmark for models and llama.cpp; the offline probe for the agent; the video test job for ComfyUI |
-| The permission data | The permissions' compare-and-fix script, confinement check for both accounts, agent access check |
-| The tasks, the launcher or the accounts; an operating-system update | The tasks' compare-and-fix script, process-isolation check |
-| Moving the root | Integrity check, acceptance check, confinement check |
-| Now and then; after anything that looked odd; after a confinement check of the agent's account | Account activity audit, elevated |
+| Provisioning or an update | Integrity check, acceptance check; the model benchmark for models and llama.cpp; the offline probe for the agent; the video test job for ComfyUI |
+| The permission data | The permissions' compare-and-fix script, acceptance check, agent access check |
+| The tasks, the launcher or the accounts; an operating-system update | The elevated audit, and the tasks' fix if it reports a difference; process-isolation check, from a normal window |
+| Moving the root | Integrity check, acceptance check |
+| Now and then; after anything that looked odd | The elevated audit: the tasks' comparison and the account activity audit |

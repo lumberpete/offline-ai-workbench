@@ -91,7 +91,14 @@ Path, command line and owner stay hidden (`Win32_Process`'s `GetOwner` returns 2
 - **On Windows it also redirects** `TEMP` and `TMP`, `APPDATA` and `LOCALAPPDATA` into state, along with the libraries' caches. The agent program needs a writable `TEMP` at start ([`gotchas-components.md`](gotchas-components.md)).
 - **It removes** certificate-path overrides (`SSL_CERT_FILE` and similar) and whatever a package manager's shell activation set ([`gotchas-components.md`](gotchas-components.md)).
 - **It sets** `PYTHONUNBUFFERED=1`, so a service's log shows its output as it happens.
-- **Every script runs with `pwsh -NoProfile`,** so no profile reaches it.
+- **It is set only inside a script's own process,** by a function of the shared module that the script calls, never in an interactive terminal, whose every later program would inherit it. Nothing is dot-sourced at the prompt. A shortcut (below) refuses to run in a terminal where the environment is set.
+
+## Running the scripts
+
+([`../2-architecture/launchers.md`](../2-architecture/launchers.md), "Script pattern")
+
+- **A shortcut per script.** One command, typed in the terminal, defines a prefixed function for every script the owner runs; each runs `pwsh -NoProfile -File <script>` with the same arguments, in a process of its own, so no profile reaches the script and nothing it sets (environment, current folder, modules) reaches the terminal. A second command removes the functions. The isolated call is the short one, so it doesn't get skipped, and the prefix tells a shortcut from the script. Removing the functions and passing a list have traps of their own ([`gotchas-powershell.md`](gotchas-powershell.md), "Language traps").
+- **One terminal for the workbench's scripts,** running nothing else: no git, and no editor started from it.
 
 ## Change tracking with Git for Windows
 
@@ -146,7 +153,7 @@ Some traps of these settings, as seen on Windows 11 Pro (the numbers are event I
 | Acceptance check | A PowerShell script, as the owner; the MCP part through a real MCP client in one of the modules' Python environments |
 | Confinement check | The probe runs as the account through .NET's `Process.Start` with its credentials, the script's text on standard input ([`gotchas-powershell.md`](gotchas-powershell.md)). Denied means access denied (`UnauthorizedAccessException`, `0x80070005`); a sharing violation counts as allowed; the network part expects socket error 10013 for an internet address and an answer from loopback |
 | Process-isolation check | Each account's side runs through its own probe task, in session 0: it opens the owner's throwaway processes with `OpenProcess` once per access right and reports its token's logon SIDs (`S-1-5-5-…`) and desktop access. The owner's side tries the same on the accounts' processes and checks that `Stop-Process -Force` leaves them running |
-| Integrity check | A library function in the owner's window, offline, against every checksum file |
+| Integrity check | A script, as the owner, offline, against every checksum file |
 | Model benchmark | Starts the model server in a console window of its own, so that it can be sent Ctrl+C and exit cleanly with its statistics; reads per-process GPU memory from CIM (above) |
 | Offline probe | Online, before the agent program's firewall rule exists for a new version, since the rule would block it; then with the network disconnected |
 | Agent access check | The regain attempt opens each file with `NtOpenFile`, asking only for `READ_CONTROL` and `WRITE_DAC`, then sets its permissions with `NtSetSecurityObject`; a refused open returns `STATUS_ACCESS_DENIED` (`0xC0000022`) |

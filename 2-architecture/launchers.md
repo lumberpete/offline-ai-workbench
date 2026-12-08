@@ -52,14 +52,13 @@ Every script the owner runs:
 - **Writes each warning as one line,** `warning: …`, saying in plain words what is wrong and what to do, without naming components that may later go ("other processes hold GPU memory", listing them by the service they serve). Warnings are repeated above the result line.
 - **Prints no captions.** The environment block prints nothing when a script loads it.
 
-The library functions the owner calls at the prompt end with the same kind of line.
-
 ## Script pattern
 
 - **A frame function runs the body** with the script's name and action. The body reports failure by throwing; helpers set the result line's facts and write warnings.
 - **Everything goes to the output stream,** not straight to the console, so a script run inside another's process (the coding benchmark running the coding launcher, the agent access check running the confinement check) can capture all of it. The frame is re-entrant: an inner script's facts and warnings don't leak into the outer one's.
 - **A script run inside another's process imports the shared module without forcing a reload;** a forced reload gives the caller a fresh copy of the module and loses its state.
 - **One script uses another** by running it in its own process or through the shared module, never through a child shell.
+- **Every script runs in a process of its own,** never in the terminal's, and the workbench's environment is set only inside that process. The launcher makes the isolated call the short one, so it doesn't get skipped ([`../4-windows/gotchas-powershell.md`](../4-windows/gotchas-powershell.md), "A script typed at the prompt runs in the terminal's process"; [`../4-windows/implementation.md`](../4-windows/implementation.md), "Running the scripts").
 - **Clean-up after an interrupt** runs in a block that the shell treats differently: there, only console output reaches the screen, and writing to the output stream ends the block. So clean-up collects its output, shows it on the console and writes its own FAILED line ([`../4-windows/gotchas-powershell.md`](../4-windows/gotchas-powershell.md)).
 - **Line endings stay as each file has them;** new files follow one convention.
 
