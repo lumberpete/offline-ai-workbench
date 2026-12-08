@@ -3,7 +3,7 @@ Close the job: the owner has tested and deployed its work. Attached: @__SESSION_
 1. If todo.md has steps not done, list them and ask before closing. Change nothing.
 2. Fold the job into knowledge.md, editing it in place:
 - Product: what the job added or changed, one line per feature or part, with its files;
-- Decisions: each decision from todo.md that will matter in later jobs, as "<decision>, because <reason> (<source>, <YYYY-MM-DD>)", the reason from todo.md or the owner; where neither gives one, "<decision>, no reason given (<source>, <YYYY-MM-DD>)", never a reason you made up;
+- Decisions: each decision from todo.md that will matter in later jobs, as "<decision>, because <reason> (<source>, <YYYY-MM-DD>)", the reason from todo.md or the owner, a Goal entry as source (G3) written as `owner` with that entry's date; where neither gives one, "<decision>, no reason given (<source>, <YYYY-MM-DD>)", never a reason you made up;
 - Constraints: any new constraint the job found;
 - Goals: only if the owner changed them during the job.
 One fact per line, at most about 100 lines: merge or replace lines that no longer hold rather than adding, and leave out what mattered only inside this job.

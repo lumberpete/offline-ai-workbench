@@ -98,6 +98,10 @@
   //     permission ask (session/prompt.ts). No agent or model: a command runs on the conversation's. The templates
   //     avoid $<digit>, !` and any other @ ---
   "command": {
+    "jobrefine": {
+      "description": "Refine a goal before its job: /jobrefine <input>, then answers",
+      "template": "<commands/jobrefine.txt>"
+    },
     "jobstart": {
       "description": "Start a job: /jobstart <goal>",
       "template": "<commands/jobstart.txt>"

@@ -75,10 +75,10 @@ What it does: verifies every checksum file (every model folder, the knowledge fo
 
 What it does:
 
-- runs one model exactly as its profile runs it, with nothing else on the GPU: it unloads the router's large models first, then starts the profile's command itself on a spare loopback port, at high log verbosity;
+- runs one model exactly as its profile runs it, by default the one holding the `coder` role, or any large model of the profile on request, with nothing else on the GPU: it unloads the router's large models first, then starts the profile's command itself on a spare loopback port, at high log verbosity;
 - sends one fixed request with the prompt cache off: a long source file (~14,250 tokens in the reference build), measuring prompt reading;
 - optionally sends a second request in the same conversation that writes exactly a set number of tokens, with the cache on: the writing measure, which repeats within ~0.5% in one session;
-- prints the timings; the load lines (the fit plan, the KV cache, the buffers summed per type); the card's memory; the server's dedicated and shared GPU memory; other processes' GPU memory; and the lowest available system memory during the requests;
+- ends with a report instead of the load lines, which a newer llama.cpp's fit alone fills with dozens of trial steps: the settings as the server took them, overrides marked; speed (reading, writing, drafts accepted); the placement (layers, experts in RAM, memory the fit left free); the card's memory with every cache, its type and its size per token, and the compute buffers; the server's dedicated and shared GPU memory; other processes' GPU memory; the lowest available system memory during the requests; llama.cpp's warnings and errors. A value it can't find shows as `?`;
 - stops the server with an interrupt, so it exits cleanly and logs its exit statistics;
 - takes overrides for one run (context, cache type, experts in RAM, extra arguments) for A/B tests, and refuses while the agent's server runs.
 

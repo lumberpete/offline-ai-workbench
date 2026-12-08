@@ -24,7 +24,7 @@ How to map the design to hardware other than the reference build. The mechanics 
 The coding agent needs context more than chat does, and its read budget is derived from it ([`../3-capabilities/coding-agent.md`](../3-capabilities/coding-agent.md)):
 
 - The agent's own prompt is about 7,000 tokens before any project content: 4% of 192k, more than a fifth of 32k.
-- The read budget is a third of the context unless the profile sets one for the model: 65,536 tokens at 192k, 10,922 at 32k.
+- The read budget is a third of the context unless the profile sets one for the model: 65,536 tokens at 192k, 10,922 at 32k. The reference coder runs at 262k with its budget pinned at 65,536: the extra context holds reasoning and tool output rather than more reads, and the budget stays the same across a switch of the coder.
 - At 32k, the prompt (~7–12k), an inventory of a mid-sized scope (~7k) and the budget leave ~3–7k for answers and edits, so only small scopes fit.
 - **The cache type is the cheapest lever.** A q8_0 KV cache halves its size: at 64k it cost nothing in speed. At 192k with q8_0 Qwen3.6 read 11% slower and wrote 19% slower than at 64k with f16; at 192k with f16, 25% and 30%.
 

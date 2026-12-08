@@ -11,7 +11,7 @@ A llama.cpp server's memory is more than its weights. Read each part from the se
 | Weights | The quantisation | On the GPU, in RAM, or split |
 | KV cache | Context length × cache type | Hybrid models keep it only in their attention layers: Qwen3.6 20 KiB per token at f16 in 10 of its 40 layers; Qwen3.8-27B 34 KiB per token at q8_0 in 16 of its 64 |
 | Recurrent state | Fixed | Qwen3.6 251 MiB, Qwen3.8-27B (dense) 150 MiB |
-| Draft model's cache (speculative decoding) | Context length | Qwen3.6's MTP draft: 2 KiB per token in 1 layer. It ignores the main cache's type flags and stays f16 |
+| Draft model's cache (speculative decoding) | Context length | Qwen3.6's MTP draft: 2 KiB per token in 1 layer. It ignores the main cache's type flags (`-ctk`/`-ctv`) and takes its own (`-ctkd`/`-ctvd`), but for Qwen4-35B-A3B's draft at q8_0 the compute buffer grew by more than the caches shrank, so they stay f16 |
 | Compute buffers | Context and batch size | Qwen3.8-27B: 340 MiB at 48k, 740 MiB at 128k |
 | Vision projector | Fixed, plus a worst-case reserve (below) | Qwen3.6's estimate: 1,130.63 MiB |
 | Pinned host buffers | What sits in RAM | Qwen3.6's RAM-held experts: 10.4–12.5 GB |
@@ -22,9 +22,11 @@ A mixture-of-experts model uses only a few experts per token, so experts that do
 
 - One layer's experts are about 474 MiB, so every ~474 MiB of extra cache moves one more layer's experts to RAM.
 - Each layer moved costs speed. With 27 layers' experts in RAM Qwen3.6 read 501 and wrote 33.6 tokens/s; with 23, it read 570 and wrote 40.2.
+- **More context costs more than its cache.** The compute buffers grow with the context too, and the fit takes the whole cost from the weights on the GPU: more experts move to RAM, while the card's total and the shared memory stay level. So the cost of a longer context shows only as speed, and only a benchmark at each context shows it.
+- **A smaller micro-batch trades reading for writing.** Halving `-ub` roughly halves the compute buffers, which the fit gives back to the weights, so writing gets a little faster while prompt reading gets much slower. Whether it pays depends on how much a job writes per new prompt token (its time is the new prompt tokens over the reading speed plus the output over the writing speed), which differs from job to job; read it from the agent's report of real jobs ([`../3-capabilities/coding-agent.md`](../3-capabilities/coding-agent.md), "Watching the agent work").
 - A dense model has no experts to move: it fits whole or it doesn't. Run it with the fit off and every layer on the GPU, so an oversized context shows up as memory moved out of VRAM (below) instead of as a quiet change of placement.
 - **The fit and tensor overrides don't mix.** llama.cpp's automatic fit aborts when tensor overrides (`-ot`) are set, so a model card's override advice is left out where the fit places the model. The alternative is the fit off, every layer on the GPU and `--n-cpu-moe` for the experts.
-- **A table read from the drive.** Qwen4-35B-A3B keeps an n-gram table (11.5 GB) in a second file that llama.cpp reads lazily, so the table can stay on the drive. That needs `-lm mmap --lazy-mode on`. Where a profile's shared server flags turn both off, give the model its own flags: repeating `--lazy-mode` after the shared ones works, but is deprecated.
+- **A table read from the drive.** Qwen4-35B-A3B keeps an n-gram table (11.5 GB) in a second file that llama.cpp reads lazily, so the table can stay on the drive. That needs `-lm mmap --lazy-mode on`. Where a profile's shared server flags turn both off, give the model its own flags: repeating `--lazy-mode` after the shared ones works, but is deprecated. With mmap loading and the fit, llama.cpp warns that tensor overrides to the CPU are used with mmap enabled and suggests turning mmap off: expected here, since the table needs it.
 
 ## The silent spill
 

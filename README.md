@@ -24,7 +24,8 @@ This is a build of many sessions, not an afternoon.
 ## What you can end up with
 
 - **A coding agent that only writes code.** It runs as its own account with access to a copy of one project: no shell, no code execution, no network. You review its diffs and run the tests. Work runs as jobs, driven by commands:
-  - `/jobstart` writes the job's plan before the first edit;
+  - `/jobrefine` turns a hurried goal into a refined one before the job starts: it asks you what the goal leaves open, and sends you research briefs for the facts an offline model can't look up, which you answer in files;
+  - `/jobstart` writes the job's plan before the first edit, from your goal or the refined one;
   - `/jobnext` adds a follow-up to the plan;
   - `/jobsleep` distils the working buffer into files on disk: the plan brought up to date, and a checkpoint of what the agent has learned. The job then survives a compaction, a new conversation or a powered-off PC;
   - `/jobresume` picks the job up in a fresh context and waits;

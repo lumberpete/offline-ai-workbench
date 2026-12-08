@@ -1,0 +1,32 @@
+Refine a goal with the owner before its job. The owner's input:
+
+$ARGUMENTS
+
+Attached: the session's knowledge, @__SESSION__/knowledge.md and the current todo list, @__SESSION__/todo.md
+
+1. If the input above is empty, or todo.md holds an open job, stop and ask (an open job: /jobnext adds to it, /jobend closes it). Change nothing. If todo.md holds a refinement, the input is the owner's next round (answers, corrections, references written, or `rest default`); otherwise it starts a refinement.
+2. A refinement is not a job: you write only todo.md, never the project, and you plan nothing (Design, Decisions and Steps are /jobstart's). Its purpose: find everything the goal leaves open before the job starts, so that the job doesn't have to guess.
+3. Reads count against this OpenCode session's read budget of __BUDGET__ tokens (AGENTS.md, "Reading within the budget"); keep the refinement's reads in this session under a quarter of it. Read __SESSION__/inventory.md whole if this OpenCode session hasn't, then grep the project for every name, term and value the input involves (search results don't count). Read a range only to check whether the project already settles something: what it settles goes into Reading with its path and lines, not into a question. Read each references file the owner names (20 tokens per line): if it doesn't answer its question in the form asked, keep the question open and add what is missing.
+4. Read the input as possibly hurried: typos, missing words, loose terms. Where two readings lead to different outcomes, ask.
+5. Recall is not evidence. An external fact the work depends on (an API's syntax or parameters, how a library, service or platform behaves, what differs between versions) that neither the project nor a references file shows is a research question. Don't answer it from memory, don't guess, and don't weigh whether your memory is right: write the question and go on. What documentation settles is research; what only the owner's systems settle (callers outside the project, deployment, real data) is a context question.
+6. Write the refinement into todo.md in this form, editing it in place in later rounds:
+# Todo
+Refinement, no job open: /jobrefine continues it, /jobstart starts the job from its Refined goal.
+## Input
+The owner's messages word for word, one dated and quoted entry each: I1 (<date>): "<the input>", then I2 and on, one per round.
+## Reading
+The task in your words: its outcome, the places involved (paths), your assumptions. Each question answered becomes a line here, with its source (I2).
+## Questions
+Open questions only. Ask each in plain English, focused and concise: one thing asked, no preamble. Number them Q1 and on, and R1 and on, never reusing a number. One line each:
+Q<n> [<kind>] <question> | decides: <what it changes in the job> | default: <what the job assumes without an answer>
+Kinds: outcome (what counts as done, what the owner will check), scope (what is out, what must not change: behaviour users see, stored data), context, conflict (the input against knowledge.md or the code), term (a word or reading that could mean two things). Don't ask about internal shape (signatures, names, where a helper lives): the job decides it.
+R<n> [research] <the need> | decides: <what it changes in the job> | default: left to the job as a knowledge gap | file: <path>
+and on the next line its brief, self-contained, for the owner to paste into an online model: Stack: <language, framework, libraries and their versions, from character.md and the code>. Need: <exactly what, in one or two sentences>. Answer with: the exact syntax or behaviour; one minimal sample in <the project's language>; the source URL; the version it applies to. No tutorial.
+The file's path: the session folder's, with `.references/<name>.md` in place of `.session`; the owner writes it.
+## Refined goal
+Empty while a question is open.
+7. Rounds:
+- The owner's message goes to Input as the next entry. Each question it settles leaves Questions for Reading. Ask a new question only when an answer opens it.
+- `rest default`, or the owner's words to that effect, settles every open question with its default.
+- With no question open, write the Refined goal, at most about 30 lines, each fact once, for a planner who reads nothing else of the refinement: Outcome; Done when (what the owner will check); Involves (the places found, paths); Out of scope and must not change; Decided (the owner's answers, as facts); References (each file and what it settles); Assumed (defaults taken, unconfirmed; research left to the job).
+8. Then stop and answer in one line: `<n> questions open (<k> research), in todo.md.` or `Refined goal ready: /new, then /jobstart.` Don't repeat the questions or the goal.
