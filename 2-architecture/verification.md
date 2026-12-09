@@ -84,7 +84,8 @@ What it does:
 - optionally sends a second request in the same conversation that writes exactly a set number of tokens, with the cache on: the writing measure, which repeats within ~0.5% in one session;
 - ends with a report instead of the load lines, which a newer llama.cpp's fit alone fills with dozens of trial steps: the settings as the server took them, overrides marked; speed (reading, writing, drafts accepted); the placement (layers, experts in RAM, memory the fit left free); the card's memory with every cache, its type and its size per token, and the compute buffers; the server's dedicated and shared GPU memory; other processes' GPU memory; the lowest available system memory during the requests; llama.cpp's warnings and errors. A value it can't find shows as `?`;
 - stops the server with an interrupt, so it exits cleanly and logs its exit statistics;
-- takes overrides for one run (context, cache type, experts in RAM, extra arguments) for A/B tests, and refuses while the agent's server runs.
+- takes overrides for one run (context, cache type, experts in RAM, extra arguments) for A/B tests, and refuses while the agent's server runs;
+- measures llama.cpp's models only: an entry on another engine is refused, named, before anything is unloaded, so while one holds `coder` another model is named on request. A model on another engine is judged in real work, from its own log.
 
 **Passes when** the speed and memory are recorded and nothing has moved to shared memory beyond the model's pinned buffers ([`../1-hardware/memory-model.md`](../1-hardware/memory-model.md)). Compare results only within one session; across sessions, identical runs drift.
 
@@ -142,7 +143,7 @@ What it does: a short batch job, one take of every workflow at a small size. The
 | --- | --- |
 | Start of a session | Acceptance check |
 | Any change | Acceptance check, plus the checks of what the change touches |
-| Provisioning or an update | Integrity check, acceptance check; the model benchmark for models and llama.cpp; the offline probe for the agent; the video test job for ComfyUI |
+| Provisioning or an update | Integrity check, acceptance check; the model benchmark for llama.cpp's models and llama.cpp; the offline probe for the agent; the video test job for ComfyUI |
 | The permission data | The permissions' compare-and-fix script, acceptance check, agent access check |
 | The tasks, the launcher or the accounts; an operating-system update | The elevated audit, and the tasks' fix if it reports a difference; process-isolation check, from a normal window |
 | Moving the root | Integrity check, acceptance check |

@@ -23,7 +23,7 @@ Everything listens on the loopback address only. The chat UI calls the model rou
 | Function | As tested | Interface | Runs as | Pipeline |
 | --- | --- | --- | --- | --- |
 | Model router | llama-swap | OpenAI-compatible HTTP; role names; swap groups; idle unload | `lab-service` | general, coding |
-| Model servers | llama.cpp: the CUDA build docked, the Vulkan build on the integrated GPU | Started and stopped by the router, one per loaded model | `lab-service` | — |
+| Model servers | llama.cpp: the CUDA build docked, the Vulkan build on the integrated GPU; Basalt for one coder candidate docked | Started and stopped by the router, one per loaded model | `lab-service` | — |
 | Chat UI and orchestrator | Open WebUI | Browser UI; its own API, with a key; MCP client for the tools; document collections with embeddings from `embed` | `lab-service` | general |
 | Offline Wikipedia | openzim-mcp on a Kiwix ZIM file | MCP over HTTP | `lab-service` | general |
 | Photo tools | Its own small MCP server: exact and near duplicates (hashes), search by description (SigLIP 2 embeddings) | MCP over HTTP; paths inside the workspace only; never deletes or moves | `lab-service` | general |
@@ -51,7 +51,7 @@ The router maps role names to models, one profile per hardware state, chosen at 
 
 | | Discrete GPU present | Integrated GPU only |
 | --- | --- | --- |
-| Build | llama.cpp CUDA | llama.cpp Vulkan, pinned to the integrated GPU |
+| Build | llama.cpp CUDA; another engine for a candidate where it serves the same API | llama.cpp Vulkan, pinned to the integrated GPU |
 | `chat` | Vision model, long context | The same model, shorter context |
 | `coder` | One of the profile's coder candidates, long context, compact cache | A candidate that runs there, short context |
 | `embed` | Small embedding model, on demand | The same |
@@ -66,7 +66,7 @@ Everything is under one root folder on a drive with real permissions. It is desc
 | Area | Holds | Service account | Agent account |
 | --- | --- | --- | --- |
 | Launcher | Entry points, their library, the scripts the scheduled actions run, the data files (services, tasks, permissions) | read and execute | none |
-| Runtimes and binaries | uv, the Python builds, a portable shell for the accounts' tasks, llama.cpp builds, the router, the agent program and its search tool | read and execute | read and execute on the agent program, its search tool and the portable shell only |
+| Runtimes and binaries | uv, the Python builds, a portable shell for the accounts' tasks, llama.cpp builds, another engine's release, the router, the agent program and its search tool | read and execute | read and execute on the agent program, its search tool and the portable shell only |
 | Module environments | One folder per module and version: its project file, lockfile, environment and, for the workbench's own servers, its code | read and execute | none |
 | Models and knowledge | Model folders and the Wikipedia file, each folder with a checksum file | read and execute | none |
 | Profiles | The router's configuration per hardware state | read and execute | none |

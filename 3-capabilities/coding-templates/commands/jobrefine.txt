@@ -17,10 +17,10 @@ The owner's messages word for word, one dated and quoted entry each: I1 (<date>)
 ## Reading
 The task in your words: its outcome, the places involved (paths), your assumptions. Each question answered becomes a line here, with its source (I2).
 ## Questions
-Open questions only. Ask each in plain English, focused and concise: one thing asked, no preamble. Number them Q1 and on, and R1 and on, never reusing a number. One line each:
-Q<n> [<kind>] <question> | decides: <what it changes in the job> | default: <what the job assumes without an answer>
+Open questions only. Ask each in plain English, focused and concise: one thing asked, no preamble. Number them Q1 and on, and R1 and on, never reusing a number. One list item each, on one line:
+- Q<n> [<kind>] <question>; decides: <what it changes in the job>; default: <what the job assumes without an answer>
 Kinds: outcome (what counts as done, what the owner will check), scope (what is out, what must not change: behaviour users see, stored data), context, conflict (the input against knowledge.md or the code), term (a word or reading that could mean two things). Don't ask about internal shape (signatures, names, where a helper lives): the job decides it.
-R<n> [research] <the need> | decides: <what it changes in the job> | default: left to the job as a knowledge gap | file: <path>
+- R<n> [research] <the need>; decides: <what it changes in the job>; default: left to the job as a knowledge gap; file: <path>
 and on the next line its brief, self-contained, for the owner to paste into an online model: Stack: <language, framework, libraries and their versions, from character.md and the code>. Need: <exactly what, in one or two sentences>. Answer with: the exact syntax or behaviour; one minimal sample in <the project's language>; the source URL; the version it applies to. No tutorial.
 The file's path: the session folder's, with `.references/<name>.md` in place of `.session`; the owner writes it.
 ## Refined goal

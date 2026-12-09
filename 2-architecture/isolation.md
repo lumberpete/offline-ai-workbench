@@ -54,7 +54,7 @@ Both accounts start their long-running processes through scheduled actions (belo
 - **Why it is inverted:** the owner runs code from these folders: the launcher, a module's Python environment in the acceptance check, uv and the environments while provisioning, the agent's client. A list of "what the owner runs" would never be complete, so the rule covers everything that isn't data.
 - **Owners' implicit rights:** the owner of a file can change its permissions whatever its deny entries say, unless an entry neutralises that implicit right (on Windows, an entry for the OWNER RIGHTS principal). `lab-service` owns files it wrote before the rule existed (bytecode caches inside environments), so the program folders carry one.
 - **Costs:**
-  - Python can't write new bytecode there and compiles in memory at every start, so large sources (ComfyUI, the chat UI) are precompiled by the owner after each build.
+  - Python can't write new bytecode there and compiles in memory at every start, so large sources (ComfyUI, the chat UI, an engine's Python server) are precompiled by the owner after each build, and the Python runtime's standard library too.
   - Every library cache that defaults to a program folder must be redirected into state. Some libraries fail; one (Python's temporary-file handling on Windows) hangs forever instead ([`../4-windows/gotchas-components.md`](../4-windows/gotchas-components.md)).
   - A component that copies files into its own package folder at start (the chat UI's static files) can't, and has to be given them by hand at each update ([`offline-provisioning.md`](offline-provisioning.md)).
   - Changing permissions in those folders needs an administrator, also for the owner; editing files there doesn't.

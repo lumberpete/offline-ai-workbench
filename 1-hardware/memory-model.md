@@ -27,6 +27,7 @@ A mixture-of-experts model uses only a few experts per token, so experts that do
 - A dense model has no experts to move: it fits whole or it doesn't. Run it with the fit off and every layer on the GPU, so an oversized context shows up as memory moved out of VRAM (below) instead of as a quiet change of placement.
 - **The fit and tensor overrides don't mix.** llama.cpp's automatic fit aborts when tensor overrides (`-ot`) are set, so a model card's override advice is left out where the fit places the model. The alternative is the fit off, every layer on the GPU and `--n-cpu-moe` for the experts.
 - **A table read from the drive.** Qwen4-35B-A3B keeps an n-gram table (11.5 GB) in a second file that llama.cpp reads lazily, so the table can stay on the drive. That needs `-lm mmap --lazy-mode on`. Where a profile's shared server flags turn both off, give the model its own flags: repeating `--lazy-mode` after the shared ones works, but is deprecated. With mmap loading and the fit, llama.cpp warns that tensor overrides to the CPU are used with mmap enabled and suggests turning mmap off: expected here, since the table needs it.
+- **An engine with its own placement.** Basalt doesn't use llama.cpp's fit. It keeps an expert cache on the card, pre-filled from a profile of how often each expert is routed to, computes the other experts on the CPU, and streams experts over PCIe for long prompts; a fixed VRAM reserve (`--vram-reserve-mib`) plays the fit target's part. Set the reserve explicitly: by default it may lower itself, below what keeps the card under the spill point. Its elastic KV cache lends the cells a session doesn't use to the expert cache, so a long prompt shrinks the expert cache: a long context costs speed there too, and only real long jobs show how much.
 
 ## The silent spill
 
@@ -35,7 +36,7 @@ On Windows, the GPU driver doesn't fail an allocation when the card is full. It 
 - **The cost is large.** Chat sharing the card with the voice model fell from ~45 to ~7 tokens/s. Qwen3.6 loaded beside the resident embedding model had 495 MiB moved and read its prompt at 164 tokens/s instead of 483; writing barely changed.
 - **The fit can't see it coming.** llama.cpp's fit doesn't count memory that other processes hold. It planned Qwen3.6 the same with the embedding model resident (2,176 MiB) as without.
 - **How much moves depends on history.** The same command, after different earlier runs since the start, has run at very different speeds. A measurement means something only from a known state.
-- **To see it:** per-process GPU memory, dedicated and shared ([`../4-windows/implementation.md`](../4-windows/implementation.md) has where Windows reports it). Pinned host buffers count as shared memory too, so subtract them and compare with the same model's figure from a clean start; anything above that is memory the driver moved.
+- **To see it:** per-process GPU memory, dedicated and shared ([`../4-windows/implementation.md`](../4-windows/implementation.md) has where Windows reports it). Pinned host buffers count as shared memory too: Basalt pins a full RAM copy of the experts, so its Qwen4-35B-A3B shows about 20 GB of shared memory with nothing moved. Subtract them and compare with the same model's figure from a clean start; anything above that is memory the driver moved.
 
 ## Staying below the cliff
 

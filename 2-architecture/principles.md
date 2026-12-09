@@ -5,7 +5,7 @@ The design in twelve principles, each with the reason it exists and what it cost
 ## Interfaces and roles
 
 **1. Interfaces over implementations.** Models sit behind OpenAI-compatible HTTP APIs; capabilities are MCP servers. Swapping an engine or a model never touches a consumer.
-*Why:* models and engines change faster than anything else in the build. The reference build replaced its coding model candidates, added and then removed an optional model, and updated llama.cpp, without changing the chat UI, the tools or the coding agent.
+*Why:* models and engines change faster than anything else in the build. The reference build replaced its coding model candidates, added and then removed an optional model, updated llama.cpp and served a coder candidate on a second engine, without changing the chat UI, the tools or the coding agent.
 
 **2. Role names, not model files.** Consumers ask for `chat`, `coder` or `embed`. Each hardware profile maps those roles to a model, a build and a context that suit the hardware present.
 *Why:* the same consumers work docked and undocked, and a model change is one edit in a profile.

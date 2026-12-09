@@ -12,9 +12,21 @@ Traps of the components on Windows, under the workbench's confinement, each met 
 
 ### No bytecode in read-only environments
 
-- **Symptom:** large Python programs (ComfyUI, the chat UI) start slowly every time, although nothing changed.
+- **Symptom:** large Python programs (ComfyUI, the chat UI) start slowly every time, although nothing changed. The audit shows refused writes in the Python runtime's own library folder when a new program imports standard modules nothing had imported before (an engine's server: `http.server`).
 - **Cause:** the service account can't write `__pycache__` in the read-only environments, so Python compiles every module in memory at every start.
-- **Fix:** precompile as the owner after each build, with the environment's own `python -m compileall`. Errors in files meant for other Python versions are expected. A rebuild of the environment deletes the bytecode, so precompile again after one.
+- **Fix:** precompile as the owner after each build, with the environment's own `python -m compileall`, and the runtime's standard library too. Errors in files meant for other Python versions are expected. A rebuild of the environment deletes the bytecode, so precompile again after one.
+
+### A server bound to loopback looks up a name
+
+- **Symptom:** the audit lists a reverse name lookup, `1.0.0.127.in-addr.arpa.`, by a service's Python process, twice at every start, although the service is bound to the loopback address and has no network code.
+- **Cause:** Python's `http.server` (`HTTPServer.server_bind`) calls `socket.getfqdn()` on the address it binds, and that asks the system's name service.
+- **Fix:** none needed: a fixed name that carries nothing. Add it to the audit's expected lookups with its source, so a new lookup still stands out.
+
+### A program's home folder follows `USERPROFILE`
+
+- **Symptom:** a service writes a log or cache into its account's profile on the system drive, outside the workbench.
+- **Cause:** Python's `Path.home()` takes the home folder from `USERPROFILE` on Windows, and programs write under it (Basalt's server: its engine log under `.cache`).
+- **Fix:** set `USERPROFILE` to a folder in state in that model's or service's own environment (the router takes one per model), and check the account's profile after its first run.
 
 ### An environment's `python.exe` isn't the interpreter
 
@@ -51,6 +63,14 @@ Traps of the components on Windows, under the workbench's confinement, each met 
 - **Symptom:** at every start the chat UI logs `[Errno 13] Permission denied` errors for files in its own static folder (icons, a CSS file and others).
 - **Cause:** at every start Open WebUI deletes the top-level files of a static folder inside its own package and copies its static files there (seen in 0.13), and the package folder is read-only to the service account.
 - **Fix:** harmless once the files are in place, copied by hand after each build of its environment: look up the source and target folders in that version's configuration code, and copy the source's contents into the target. If the UI looks broken after an update (missing icons, splash or styles) with no clearer error, check this first. The alternative is pointing its static folder into state, after checking which files the package ships there.
+
+## Model servers
+
+### Ready before the model is loaded
+
+- **Symptom:** the router reports a model ready at once, then the first request waits half a minute or more.
+- **Cause:** some engines' health paths answer as soon as the server listens, before the model loads (Basalt's reports `"loaded": false` meanwhile), so the router's health check passes and the load falls on the first request.
+- **Fix:** nothing to fix; raising the router's health-check timeout doesn't help. Expect the wait on the first request after a load, and count it as loading, not as the model's speed.
 
 ## GPU tools
 

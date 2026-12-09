@@ -49,7 +49,7 @@ The reference build's undocked state is this case: an integrated GPU through lla
 
 ## System RAM
 
-64 GB held Qwen3.6's RAM-held experts (its pinned buffers were 10.4–12.5 GB), the video models' spill, the operating system, the services and a useful file cache. Less was not tried. With less, expect to give up concurrent pipelines first, then context.
+64 GB held Qwen3.6's RAM-held experts (its pinned buffers were 10.4–12.5 GB) or the Basalt candidate's full pinned copy of its experts, the video models' spill, the operating system, the services and a useful file cache. Less was not tried. With less, expect to give up concurrent pipelines first, then context.
 
 ## GPU generation and drivers
 
@@ -61,5 +61,5 @@ The reference build's undocked state is this case: an integrated GPU through lla
 
 - **A file system with real permissions** (NTFS on Windows, not FAT or exFAT): the confinement depends on it.
 - **An internal drive.** A USB enclosure that drops out takes the workbench with it.
-- **Sizes on the reference build:** English Wikipedia with pictures 127.4 GB; the chat model 17.0 GB plus a 1.2 GB projector; Qwen3.6 22.8 GB plus 0.9 GB; Inkling 2 Mini 15.7 GB; Qwen4-35B-A3B 32.0 GB with its n-gram table; LTX-2.5 37.19 GB; the workbench in all ~284 GB plus Inkling 2 Mini and Qwen4-35B-A3B.
+- **Sizes on the reference build:** English Wikipedia with pictures 127.4 GB; the chat model 17.0 GB plus a 1.2 GB projector; Qwen3.6 22.8 GB plus 0.9 GB; Inkling 2 Mini 15.7 GB; Qwen4-35B-A3B 32.0 GB with its n-gram table, its Basalt pack 34.4 GB; LTX-2.5 37.19 GB; the workbench in all ~284 GB plus the coder candidates.
 - **Keep the package cache on the same volume as the environments.** uv hardlinks packages from its cache there, so environments sharing PyTorch store it once (its 507 MB CUDA library existed once, linked into four environments).
