@@ -34,7 +34,7 @@ This is a build of many sessions, not an afternoon.
 
   Reads are planned within a budget from an inventory of the part of the project in scope, so large codebases don't overflow the context.
 - **Video generation you can leave running.** ComfyUI with native nodes only, driven over its API by a batch runner:
-  - a job file names the reference frames, the prompt variants, the workflows and the number of takes;
+  - a job file names the reference frames (a first one, and any of a middle, late and last one), the prompt variants, the models and the number of takes;
   - prompts and the handling of the reference frames are stabilised first in 320p runs, which come back almost instantly;
   - once a prompt reliably does what it should, unattended batches render many takes at 720p;
   - model weight is traded for chances: on the reference build, LTX-2.5's distilled transformer renders a 5-second 720p clip in about 75 seconds, so a lighter model gets many attempts to hit the target;
@@ -64,7 +64,7 @@ This is a build of many sessions, not an afternoon.
 
 ## Status
 
-Built and in use on one machine with Windows 11 Pro; nothing has been done or tested on another platform ([`5-other-platforms/`](5-other-platforms/)). Models and versions are named as tested at the last update (2026-12-10); where a gotcha depends on a version, the version is given.
+Built and in use on one machine with Windows 11 Pro; nothing has been done or tested on another platform ([`5-other-platforms/`](5-other-platforms/)). Models and versions are named as tested at the last update (2026-12-11); where a gotcha depends on a version, the version is given.
 
 ## Licence
 

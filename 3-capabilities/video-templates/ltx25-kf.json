@@ -19,7 +19,7 @@
   },
   "68": {
     "inputs": {
-      "filename_prefix": "video/ltx2.5_flf2v",
+      "filename_prefix": "video/ltx2.5_kf",
       "format": "auto",
       "format.codec": "auto",
       "codec": "auto",
@@ -141,11 +141,11 @@
       "frame_idx": -1,
       "strength": 0.7,
       "positive": [
-        "251:206",
+        "251:259",
         0
       ],
       "negative": [
-        "251:206",
+        "251:259",
         1
       ],
       "vae": [
@@ -153,7 +153,7 @@
         0
       ],
       "latent": [
-        "251:206",
+        "251:259",
         2
       ],
       "image": [
@@ -163,7 +163,7 @@
     },
     "class_type": "LTXVAddGuide",
     "_meta": {
-      "title": "LTXVAddGuide"
+      "title": "@last-guide"
     }
   },
   "251:197": {
@@ -650,6 +650,196 @@
     "class_type": "PrimitiveStringMultiline",
     "_meta": {
       "title": "@prompt"
+    }
+  },
+  "40": {
+    "inputs": {
+      "image": "robot_hand_energy.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "@middle"
+    }
+  },
+  "251:253": {
+    "inputs": {
+      "resize_type": "scale dimensions",
+      "resize_type.width": [
+        "251:215",
+        0
+      ],
+      "resize_type.height": [
+        "251:216",
+        0
+      ],
+      "resize_type.crop": "center",
+      "scale_method": "nearest-exact",
+      "input": [
+        "40",
+        0
+      ]
+    },
+    "class_type": "ResizeImageMaskNode",
+    "_meta": {
+      "title": "Resize Image/Mask"
+    }
+  },
+  "251:254": {
+    "inputs": {
+      "img_compression": 18,
+      "image": [
+        "251:253",
+        0
+      ]
+    },
+    "class_type": "LTXVPreprocess",
+    "_meta": {
+      "title": "LTXV Preprocess"
+    }
+  },
+  "251:256": {
+    "inputs": {
+      "expression": "a * b / 2",
+      "values.a": [
+        "251:198",
+        0
+      ],
+      "values.b": [
+        "251:205",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "Math Expression (middle frame, 50%)"
+    }
+  },
+  "251:255": {
+    "inputs": {
+      "frame_idx": [
+        "251:256",
+        1
+      ],
+      "strength": 0.7,
+      "positive": [
+        "251:206",
+        0
+      ],
+      "negative": [
+        "251:206",
+        1
+      ],
+      "vae": [
+        "251:229",
+        0
+      ],
+      "latent": [
+        "251:206",
+        2
+      ],
+      "image": [
+        "251:254",
+        0
+      ]
+    },
+    "class_type": "LTXVAddGuide",
+    "_meta": {
+      "title": "@middle-guide"
+    }
+  },
+  "41": {
+    "inputs": {
+      "image": "robot_hand_energy.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "@late"
+    }
+  },
+  "251:257": {
+    "inputs": {
+      "resize_type": "scale dimensions",
+      "resize_type.width": [
+        "251:215",
+        0
+      ],
+      "resize_type.height": [
+        "251:216",
+        0
+      ],
+      "resize_type.crop": "center",
+      "scale_method": "nearest-exact",
+      "input": [
+        "41",
+        0
+      ]
+    },
+    "class_type": "ResizeImageMaskNode",
+    "_meta": {
+      "title": "Resize Image/Mask"
+    }
+  },
+  "251:258": {
+    "inputs": {
+      "img_compression": 18,
+      "image": [
+        "251:257",
+        0
+      ]
+    },
+    "class_type": "LTXVPreprocess",
+    "_meta": {
+      "title": "LTXV Preprocess"
+    }
+  },
+  "251:260": {
+    "inputs": {
+      "expression": "a * b * 0.9",
+      "values.a": [
+        "251:198",
+        0
+      ],
+      "values.b": [
+        "251:205",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "Math Expression (late frame, 90%)"
+    }
+  },
+  "251:259": {
+    "inputs": {
+      "frame_idx": [
+        "251:260",
+        1
+      ],
+      "strength": 0.7,
+      "positive": [
+        "251:255",
+        0
+      ],
+      "negative": [
+        "251:255",
+        1
+      ],
+      "vae": [
+        "251:229",
+        0
+      ],
+      "latent": [
+        "251:255",
+        2
+      ],
+      "image": [
+        "251:258",
+        0
+      ]
+    },
+    "class_type": "LTXVAddGuide",
+    "_meta": {
+      "title": "@late-guide"
     }
   }
 }

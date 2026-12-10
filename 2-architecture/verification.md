@@ -133,9 +133,9 @@ First it checks the audit settings it relies on and how far back the records rea
 
 ### Video test job
 
-What it does: a short batch job, one take of every workflow at a small size. The runner starts ComfyUI (unloading the router's models first), renders, and stops it.
+What it does: a short batch job, one take of every model at a small size with every frame set; after a change to a workflow with optional frames, a job per combination of them. The runner starts ComfyUI (unloading the router's models first), renders, and stops it.
 
-**Passes when** every workflow renders a clip with its record, ComfyUI's start and stop actions succeed, and the GPU's memory is free again afterwards. It isn't part of the acceptance check; run it by hand ([`../3-capabilities/video-pipeline.md`](../3-capabilities/video-pipeline.md)).
+**Passes when** every workflow renders a clip with its record, each set frame where it should be, ComfyUI's start and stop actions succeed, and the GPU's memory is free again afterwards. It isn't part of the acceptance check; run it by hand ([`../3-capabilities/video-pipeline.md`](../3-capabilities/video-pipeline.md)).
 
 ## When to run what
 

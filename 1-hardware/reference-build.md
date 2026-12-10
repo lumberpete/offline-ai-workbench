@@ -52,8 +52,10 @@ Video, LTX-2.5, per 5-second clip (24 fps, 121 frames):
 | Workflow | Smaller size | ~720p |
 | --- | --- | --- |
 | Image to video | 896×512: ~53 s | 1280×704: ~75 s |
-| First and last frame | ~65 s | ~111 s |
+| Keyframes, first and last frame | ~65 s | ~111 s |
+| Keyframes, any combination of frames | 576×320: ~42–49 s | not measured |
 
+- The first-and-last-frame times were measured on the keyframe graph's predecessor: the same graph with the last frame alone.
 - The first clip after a start or a model switch adds ~10–40 s for loading.
 - LTX-2.5 renders at half size and upscales ×2, so both halves of the size must be multiples of 32: 1280×720 becomes 1280×704.
 - Memory: 15.3–15.9 GB of VRAM plus 5.6–7.8 GB of shared memory, held until ComfyUI stops.
