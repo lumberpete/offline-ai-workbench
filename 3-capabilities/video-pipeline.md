@@ -73,7 +73,7 @@ Gulls lift off the moored boats; the camera holds still.
 - **Clip names:** `<job folder>_<prompt>_<workflow>_<take>_<shorter side>.mp4`, the take in two digits, the shorter side as requested (`harbour_gulls_ltx25-i2v_03_720.mp4`). The job folder keeps several jobs' clips apart in one output folder; the requested size means a rerun at another size doesn't take the existing clips as done; the workflow's name rather than its position in the list means a reordered list can't either.
 - **Resume:** existing clips are skipped.
 - **Frames in, frames out:** the runner copies a job's frames into ComfyUI's input folder under the job folder's name, and removes them once the job's clips are done, also after a failure or an interrupt.
-- **Only complete clips arrive.** A clip moves into its job folder once its record is written. An interrupt at that moment can leave a partial file in ComfyUI's output folder; the job folder gets nothing, and a rerun makes that clip again.
+- **Only complete clips arrive.** The clip with its record is written beside its place in the job folder, under a temporary name, and renamed once complete: made there rather than moved there, it takes the job folder's permissions ([`../2-architecture/isolation.md`](../2-architecture/isolation.md), "The service account writes only where it has to"). An interrupt at that moment can leave the partial file beside the clips, and ComfyUI's own in its output folder; a rerun makes that clip again and replaces it.
 
 ## The clip record
 

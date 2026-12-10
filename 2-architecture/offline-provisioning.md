@@ -31,10 +31,11 @@ Many components fetch something the first time they run. Find out what before go
 
 ## Caches, temp and keys
 
-- **Into state:** temp, the application-data folders, the model hub's cache, PyTorch, the XDG folders, tokenizer data, plotting caches, the GPU kernel cache, the text segmenter, the JIT compiler's cache. Any library cache that defaults to a program folder must be redirected, or it fails or hangs for the service account.
+- **Into state, or the owner tree for the owner's processes** ([`isolation.md`](isolation.md), "The owner's own tree"): temp, the application-data folders, the model hub's cache, PyTorch, the XDG folders, tokenizer data, plotting caches, the GPU kernel cache, the text segmenter, the JIT compiler's cache. Any library cache that defaults to a program folder must be redirected, or it fails or hangs for the service account.
 - **Into the runtimes:** the package caches and the Python builds. They are only named there, not created, because the runtimes are read-only to the service account; uv and pip create them when the owner provisions.
 - **Out of the environment:** variables the owner's shell sets that point into the owner's profile, such as certificate-path overrides. Inherited by a service, one broke TLS setup, and every MCP connection from the chat UI failed with "Permission denied", even to plain-HTTP servers ([`../4-windows/gotchas-components.md`](../4-windows/gotchas-components.md)).
-- **Keys** are created by the environment block on its first load.
+- **Keys** are created by the environment block on its first load, under the owner's account: their folder is read-only to the service account, and a key missing there stops the service's environment with an error naming it.
+- **A cache the services only read** (the model hub's, tokenizer data, the text segmenter's) is read-only to the service account: fill it under the owner's account with its state folder named, since the owner's environment points those caches into the owner tree.
 
 ## The manifest and checksums
 

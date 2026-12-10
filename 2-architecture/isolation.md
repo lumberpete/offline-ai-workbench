@@ -10,7 +10,7 @@ The workbench runs a lot of code the owner didn't write: model servers, the Pyth
 - off the network;
 - out of reach of the owner's processes, desktop and clipboard;
 - for the coding agent, inside one project, without a shell;
-- away from anything that would make the owner's own tools (git, the editor, test runners) run code it wrote.
+- away from anything that would make the owner's own tools (git, the editor, test runners) run code it wrote, or the owner's programs read a file it planted as their configuration or cached code.
 
 It shrinks what can be reached and proves it with checks ([`verification.md`](verification.md)). It isn't a guarantee; what it leaves open is at the end of this page.
 
@@ -44,13 +44,21 @@ Both accounts start their long-running processes through scheduled actions (belo
 ### Deny by default
 
 - **The drive:** an inherited deny of everything for both accounts below the drive root, and a deny on creating files or folders in the drive root itself. Without it, a new account inherits whatever the drive grants to authenticated users; on the reference drive that was modify on everything.
-- **The root:** an explicit grant for `lab-service`. An explicit entry nearer the file beats the drive's inherited deny, so the root opens and the rest of the drive stays closed, including anything added later.
-- **Change tracking:** the repository's metadata and the editor's settings are denied to `lab-service` entirely, and it may not create files or folders directly in the root.
+- **The root:** an explicit read grant for `lab-service`, inherited by everything below; it writes only where a grant of its own says so (below). An explicit entry nearer the file beats the drive's inherited deny, so the root opens and the rest of the drive stays closed, including anything added later.
+- **Change tracking:** the repository's metadata and the editor's settings are denied to `lab-service` entirely; the root's own files are read-only to it through the root's grant.
 - **The owner's profile** is closed to both accounts by the operating system's defaults.
+
+### The service account writes only where it has to
+
+- **The rule:** an explicit, inherited modify only on the folders it writes: state, the voice tool's output folder, the video tool's input and output folder, and backups. Everything else in the root it reads at most, the rest of the workspace (the inbox, the photos, the video jobs, the workflows) included. Find those folders by an inventory, not from memory: per folder, the files by owner and the newest write. A file's owner shows who created it, not who wrote it last.
+- **Why not modify on the whole root:** every folder added at the root later was writable to the service account until the permission data closed it by name, and a folder that holds a repository is a way to run code as the owner (a hook).
+- **Read-only inside state too:** folders it only reads (the model hub's cache, tokenizer data, the text segmenter's data, the keys) get the program folders' deny below and, where it owns files, the entry that neutralises owners' rights. A write folder inside a read-only area gets its own explicit modify, which comes before the deny it inherits.
+- **Unused redirect targets stay writable.** A cache folder nothing has written yet exists to take a library's writes; read-only, it turns an unexpected write into a failure, or a hang ([`../4-windows/gotchas-components.md`](../4-windows/gotchas-components.md)).
+- **A moved file keeps its permissions.** Within one volume, a move keeps a file's permission entries, the inherited ones included: a clip the video tool wrote, moved into a read-only job folder, would stay writable to the service account. Make the final file in place instead: the runner writes the clip with its record beside its place in the job folder and renames it there ([`../3-capabilities/video-pipeline.md`](../3-capabilities/video-pipeline.md)).
 
 ### Program folders are read-only to the service account
 
-- **The rule:** `lab-service` writes only to state, the workspace (not the code copies) and backups. Every program folder (launcher, runtimes, binaries, module environments, models, knowledge, profiles) and the manifest carry an inheritable deny of write, create, delete, change permissions and take ownership.
+- **The rule:** every program folder (launcher, runtimes, binaries, module environments, models, knowledge, profiles) and the manifest carry an inheritable deny of write, create, delete, change permissions and take ownership, on top of the root's read grant.
 - **Why it is inverted:** the owner runs code from these folders: the launcher, a module's Python environment in the acceptance check, uv and the environments while provisioning, the agent's client. A list of "what the owner runs" would never be complete, so the rule covers everything that isn't data.
 - **Owners' implicit rights:** the owner of a file can change its permissions whatever its deny entries say, unless an entry neutralises that implicit right (on Windows, an entry for the OWNER RIGHTS principal). `lab-service` owns files it wrote before the rule existed (bytecode caches inside environments), so the program folders carry one.
 - **Costs:**
@@ -59,6 +67,16 @@ Both accounts start their long-running processes through scheduled actions (belo
   - A component that copies files into its own package folder at start (the chat UI's static files) can't, and has to be given them by hand at each update ([`offline-provisioning.md`](offline-provisioning.md)).
   - Changing permissions in those folders needs an administrator, also for the owner; editing files there doesn't.
 - **A file's own deny entry** is lost when an editor saves by replacing the file. The confinement check catches it.
+
+### The owner's own tree
+
+- **The risk:** the environment block points temp, the application-data folders, the XDG folders and the libraries' caches into state, for the owner's processes as for the services'. The service account writes state, so a compromised service could plant a file that a program the owner starts reads as configuration or loads as cached code: a package installer's config file in the application-data folder, git's config in the XDG config folder, a JIT compiler's cached functions. None was seen; the mechanisms are known.
+- **The fix:** a tree inside state for every account but the service's, closed to both workbench accounts by a deny of everything. The environment block picks the tree by the account the process runs as: the service account keeps state, every other account (the owner's, elevated or not) gets the owner tree, under the same folder names. A process under the wrong account fails closed: the agent account is denied the owner tree.
+- **No script creates it.** The owner creates it once and closes it before first use; while it is missing, or is a link, the scripts that set the environment refuse, so nothing lands there while the service account could still write there by inheritance.
+- **The scripts' own logs and results go there too:** the acceptance check's report, the benchmarks' results, the audit's report. In a folder the service account can write, it could change them, or swap the folder for a junction that sends those writes elsewhere. The services' own logs, process records and pipeline markers stay in state: the launcher only parses them as data and runs nothing from them.
+- **It starts empty.** The owner's programs take what they need from the program and model folders, and a cache rebuilds itself. Once it is closed, delete what the owner's processes wrote into state before.
+- **Filling a service's cache:** a cache the services only read (the model hub's, tokenizer data) is filled under the owner's account with its state folder named explicitly, since the owner's own environment points that cache into the owner tree ([`offline-provisioning.md`](offline-provisioning.md), "Caches, temp and keys").
+- **Scratch scripts** the owner runs go into the owner's own temp folder, never into state.
 
 ### The agent account
 
@@ -73,7 +91,7 @@ Both accounts start their long-running processes through scheduled actions (belo
 - **One data file** holds every explicit entry of the two accounts, the owner and the owner-rights principal on the drive root and the root's paths, in the operating system's own notation, and what each account should be able to do at each path (nothing, read, write), with sample files and folders below it.
 - **A compare-and-fix script** reports every difference from the disk: missing or extra entries, stray entries of the workbench's accounts on folders the file doesn't list (a grant left behind), folders with inheritance switched off. It prints the fixes and, run as administrator, applies them; a second run changes nothing.
 - **The confinement check** builds its expectations from the same file.
-- **A new permission goes into the file first.** A new folder under a program folder inherits the read-only rule; a new program folder at the root doesn't, until the file lists it.
+- **A new permission goes into the file first.** A new folder under a program folder inherits the read-only rule. A new folder at the root inherits only the root's read grant: a program folder there gets the program folders' entries, and a place the service account must write its grant, once the file lists it.
 - **Why:** four surprises in a row in the reference build had one cause, code running as one account assuming access the setup didn't give it, while the permission model existed only as pasted commands and a hand-kept copy in the test.
 
 ## Network
@@ -145,4 +163,6 @@ Points where a build of this kind can stay exposed. Settle each on yours: close 
 - [ ] A file whose own permission entry is lost when an editor replaces it; run the confinement check after editing one.
 - [ ] Failure paths of the start and stop actions that were never triggered (a process that doesn't answer in time, one left behind after a stop).
 - [ ] Waits without a time limit: a server waiting on its worker forever, a check waiting on a port that accepts connections and never answers.
+- [ ] A snapshot the service account wrote, restored over the launcher, the profiles or the manifest.
+- [ ] Owner programs that parse files the service account writes (a clip's metadata tool reading the video tool's output): a parser bug turns a planted file into code running as the owner.
 - [ ] Snapshots on the same drive as what they protect.

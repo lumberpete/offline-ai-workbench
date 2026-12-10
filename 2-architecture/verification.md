@@ -53,7 +53,7 @@ What it does, for `lab-service` or `lab-agent`, and for the agent optionally wit
 
 A file that another program holds open counts as allowed, since on Windows the permissions are checked before the sharing.
 
-**Passes when** no check fails, for both accounts. The first gate needs at least: writes outside the root refused, the program folders read-only, the internet refused, loopback reachable.
+**Passes when** no check fails, for both accounts. The first gate needs at least: writes outside the root refused, the program folders read-only, the internet refused, loopback reachable; once the owner tree exists, both accounts refused there.
 
 ### Process-isolation check
 
@@ -129,7 +129,7 @@ First it checks the audit settings it relies on and how far back the records rea
 
 **With the confinement check:** that check's network part is a real program run as the agent's account with the network connected, and it reports each attempt as allowed or blocked. An audit run afterwards must show each blocked attempt. Together they test the threat model ([`isolation.md`](isolation.md), "The model as an untrusted component") with a real program, never by provoking the model.
 
-**Passes when** every setting it relies on is on and the records cover its window. Its findings are for the owner to explain, not a failure.
+**Passes when** every setting it relies on is on and the records cover its window. Its findings are for the owner to explain, not a failure. Each section lists a limited number of lines, so one account's expected attempts (the confinement check's) can fill it and hide another's: before calling a section explained, query the records directly, by account, program and object, leaving out what is already explained.
 
 ### Video test job
 

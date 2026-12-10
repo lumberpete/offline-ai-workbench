@@ -27,7 +27,10 @@ Permissions are NTFS access-control entries, kept in the permission data in `ica
 | Where | Entries | Why |
 | --- | --- | --- |
 | Drive root | For each account, an inherit-only deny of everything (`icacls` lists it as `(OI)(CI)(IO)(N)`) and a deny on creating files and folders in the root itself (`(DENY)(WD,AD)`) | The drive's default grants Authenticated Users modify on everything, which a new account would inherit |
-| Root | An explicit modify for `lab-service`, which may not create files or folders directly in the root | An explicit entry outranks the drive's inherited deny |
+| Root | An explicit read and execute for `lab-service`, inherited | An explicit entry outranks the drive's inherited deny; the root's files and any folder added later stay read-only to it |
+| Where it writes: state, the voice tool's output folder, the video tool's folder, backups | An explicit modify for `lab-service`, inherited | The only places it writes |
+| Folders in state and the workspace it only reads | The program folders' deny (below); where it owns files, the OWNER RIGHTS entry too | Read-only to the service account, files it owns included |
+| The owner tree, inside state | A deny of everything for both accounts | The owner's processes' temp and caches, and the scripts' own logs and results |
 | Repository metadata, editor settings | An inherited deny of everything for `lab-service` | The owner's git and editor stay out of its reach |
 | Program folders, the manifest | An inheritable deny for `lab-service` of write, create, delete, change permissions and take ownership; an inheritable entry for OWNER RIGHTS (`S-1-3-4`) with read and execute | Read-only to the service account, files it owns included |
 | Code copies, agent state | A deny of everything for `lab-service`; explicit full control for the owner; OWNER RIGHTS with synchronize only | Grants and revokes need no elevation, and no owner of a file there, the agent included, can change its permissions |
@@ -36,7 +39,7 @@ Permissions are NTFS access-control entries, kept in the permission data in `ica
 | Session folders | One inherited entry for `lab-agent`: no write, create, delete, rename or permission change, the folder included | The rule files and the inventory stay the owner's |
 
 - **Per run,** the coding launcher grants `lab-agent` modify on one project, on its session's three writable files and on its data folder, read on its config folder, and read attributes on the project's agent-state folder; it takes them back at stop. The owner's explicit full control there means neither needs elevation.
-- **Order of evaluation:** Windows puts explicit entries before inherited ones, and denies before grants within each. So the root's explicit grant beats the drive's inherited deny, and a session file's own modify beats its folder's inherited deny.
+- **Order of evaluation:** Windows puts explicit entries before inherited ones, and denies before grants within each. So the root's explicit grant beats the drive's inherited deny, a session file's own modify beats its folder's inherited deny, and the video tool's folder's modify beats the deny it inherits from the read-only video area.
 - **The owner needs an administrator window** to change permissions in the program folders; editing files there works without one.
 - **The compare-and-fix script** also scans every other folder for stray entries of the two accounts and for inheritance switched off, skipping the module environments and the package cache, which only inherit.
 - **Python can't write bytecode** in the read-only environments ([`gotchas-components.md`](gotchas-components.md)), and testing owners' rights needs a raw open.
@@ -88,7 +91,7 @@ Path, command line and owner stay hidden (`Win32_Process`'s `GetOwner` returns 2
 
 ([`../2-architecture/offline-provisioning.md`](../2-architecture/offline-provisioning.md), "Caches, temp and keys")
 
-- **On Windows it also redirects** `TEMP` and `TMP`, `APPDATA` and `LOCALAPPDATA` into state, along with the libraries' caches. The agent program needs a writable `TEMP` at start ([`gotchas-components.md`](gotchas-components.md)).
+- **On Windows it also redirects** `TEMP` and `TMP`, `APPDATA` and `LOCALAPPDATA`, along with the libraries' caches: the service account's into state, every other account's into the owner tree, picked by one function of the shared module, which the scripts' own logs and results use too ([`../2-architecture/isolation.md`](../2-architecture/isolation.md), "The owner's own tree"). The agent program needs a writable `TEMP` at start ([`gotchas-components.md`](gotchas-components.md)).
 - **It removes** certificate-path overrides (`SSL_CERT_FILE` and similar) and whatever a package manager's shell activation set ([`gotchas-components.md`](gotchas-components.md)).
 - **It sets** `PYTHONUNBUFFERED=1`, so a service's log shows its output as it happens.
 - **It is set only inside a script's own process,** by a function of the shared module that the script calls, never in an interactive terminal, whose every later program would inherit it. Nothing is dot-sourced at the prompt. A shortcut (below) refuses to run in a terminal where the environment is set.

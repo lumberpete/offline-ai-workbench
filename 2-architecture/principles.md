@@ -20,7 +20,7 @@ The design in twelve principles, each with the reason it exists and what it cost
 
 ## Confinement
 
-**5. One root, enforced by the operating system.** The services run as a dedicated account (`lab-service`) that can write only inside the root. Its program folders are read-only to that account, and everything else is denied by default ([`isolation.md`](isolation.md)).
+**5. One root, enforced by the operating system.** The services run as a dedicated account (`lab-service`) that can write only inside the root, and there only where it has to. Its program folders are read-only to that account, and everything else is denied by default ([`isolation.md`](isolation.md)).
 *Why:* tool settings are not a boundary. A component's own allow and deny rules are a second layer at best; the operating system's permissions hold whatever the component does. The model counts among those components: it may act against its owner, rarely and without its reasoning showing it ([`isolation.md`](isolation.md), "The model as an untrusted component"). *Cost:* every library cache that defaults to a program folder must be redirected, or it fails, and some libraries hang instead of failing.
 
 **6. Offline, enforced by the operating system.** Nothing downloads at runtime. The firewall blocks the workbench's accounts from every address except loopback, and every artefact is pinned with a checksum in a manifest.

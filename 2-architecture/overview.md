@@ -71,9 +71,10 @@ Everything is under one root folder on a drive with real permissions. It is desc
 | Models and knowledge | Model folders and the Wikipedia file, each folder with a checksum file | read and execute | none |
 | Profiles | The router's configuration per hardware state | read and execute | none |
 | Manifest | Every artefact with version, source and checksum | read | none |
-| State | Databases, indexes, caches, temp, logs, process records, keys and passwords | write | none |
+| State | The services' databases, indexes, caches, temp, logs and process records; keys and passwords | write; read on the keys and the caches it only reads | none |
+| Owner tree | Inside state: the owner's processes' temp, application data and caches; the scripts' own logs and results | none | none |
 | Online secrets | Secrets used only while provisioning (a download token) | none | none |
-| Workspace | Inputs, outputs, photos, voice references, video jobs and workflows | write | none |
+| Workspace | Inputs, outputs, photos, voice references, video jobs and workflows | write on the outputs and the video tool's folder; read on the rest | none |
 | Code copies | One folder per project the agent works on | none | write on one project while its server runs |
 | Agent state | The agent's task scripts, written per run; per project, the agent's config (read-only to it) and data | none | read and execute its task scripts; read the config and write the data while its server runs |
 | Backups | Snapshots of the workbench's own data and configuration | write | none |
@@ -92,4 +93,4 @@ The whole root is one git repository, managed from the owner's account.
 
 ## Snapshots
 
-Each stop of the general pipeline zips the workbench's own data and configuration into the backups area, keeping the newest seven: state without temp files, logs, process records and the GPU kernel cache; the profiles, the launcher and the manifest; the modules' own files. Left out: models and environments (re-creatable from the manifest and the lockfiles), the agent's state and the online secrets (both closed to the service account that takes the snapshot). Snapshots share the drive, so copy them elsewhere now and then.
+Each stop of the general pipeline zips the workbench's own data and configuration into the backups area, keeping the newest seven: state without temp files, logs, process records and the GPU kernel cache; the profiles, the launcher and the manifest; the modules' own files. Left out: models and environments (re-creatable from the manifest and the lockfiles), the agent's state, the owner tree and the online secrets (closed to the service account that takes the snapshot). Snapshots share the drive, so copy them elsewhere now and then.
